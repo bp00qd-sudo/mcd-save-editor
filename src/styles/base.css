@@ -1,0 +1,411 @@
+/* Base reset & global carved-stone typography */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Subtle warm torchlight vignette over deep obsidian stone — no grids, no neon */
+body {
+  background-image:
+    radial-gradient(ellipse 90% 42% at 50% -6%, rgba(229, 165, 10, 0.055), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 8% 12%, rgba(46, 194, 126, 0.032), transparent 60%),
+    linear-gradient(180deg, #14171c 0%, #121417 260px, #101215 100%);
+  background-attachment: fixed;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+code,
+pre,
+.mono {
+  font-family: var(--font-mono);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mcd-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+/* Custom dark scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-inset);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #303642;
+  border: 2px solid var(--bg-inset);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #404858;
+}
+
+/* Shared tactile carved-stone buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid var(--border-stone);
+  background: linear-gradient(180deg, #272c36 0%, #1f232b 100%);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-stone);
+  transition: background var(--transition-fast), border-color var(--transition-fast),
+    transform 80ms ease, color var(--transition-fast);
+}
+
+.btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #303642 0%, #252a34 100%);
+  border-color: var(--border-strong);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  gap: 5px;
+}
+
+.btn-xs {
+  padding: 3px 7px;
+  font-size: 11px;
+  gap: 4px;
+}
+
+.btn-lg {
+  padding: 11px 20px;
+  font-size: 14px;
+  gap: 8px;
+}
+
+.btn-emerald {
+  background: linear-gradient(180deg, #32cc85 0%, #229f65 100%);
+  border-color: #46d994;
+  border-bottom-color: #166a42;
+  color: #081c12;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.btn-emerald:hover:not(:disabled) {
+  background: linear-gradient(180deg, #40d993 0%, #28b172 100%);
+  border-color: #6ce5aa;
+  color: #05140c;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #ebb020 0%, #c48b06 100%);
+  border-color: #f7c74f;
+  border-bottom-color: #825b02;
+  color: #1c1300;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f5bd32 0%, #d4980b 100%);
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, #362022 0%, #29181a 100%);
+  border-color: var(--danger-border);
+  color: #f38885;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #c94642 0%, #a53431 100%);
+  border-color: #e66a66;
+  color: #fff;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.btn-icon {
+  padding: 7px;
+  min-width: 34px;
+  min-height: 34px;
+}
+
+/* Shared form controls */
+.input,
+.select,
+.textarea {
+  width: 100%;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-stone);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  box-shadow: var(--shadow-inset);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--emerald);
+  background: #0b0d10;
+}
+
+.select {
+  padding-right: 28px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%239aa5b1' stroke-width='1.8' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+
+.select option {
+  background: #1a1d24;
+  color: var(--text-primary);
+}
+
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-stone);
+  border-radius: 3px;
+  box-shadow: var(--shadow-inset);
+  cursor: pointer;
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 20px;
+  background: linear-gradient(180deg, #40d993 0%, #229f65 100%);
+  border: 1px solid #80eabb;
+  border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+
+.range::-moz-range-thumb {
+  width: 16px;
+  height: 20px;
+  background: linear-gradient(180deg, #40d993 0%, #229f65 100%);
+  border: 1px solid #80eabb;
+  border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+
+/* Carved-stone panel surface */
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top-color: var(--border-stone);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.03) 0%, transparent 100%);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+}
+
+.panel-body {
+  padding: 16px;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--border-stone);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.badge-emerald {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+  color: #6ce5aa;
+}
+
+.badge-gold {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+  color: #f6c445;
+}
+
+.badge-unique {
+  background: var(--unique-soft);
+  border-color: var(--unique-border);
+  color: #f09c5e;
+}
+
+.badge-rare {
+  background: var(--rare-soft);
+  border-color: var(--rare-border);
+  color: #68d5cf;
+}
+
+.badge-common {
+  background: var(--common-soft);
+  border-color: var(--common-border);
+  color: #b8c2cd;
+}
+
+.badge-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: #f28b87;
+}
+
+/* Screen-reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Animations */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
