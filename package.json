@@ -4,18 +4,24 @@
   "version": "1.0.0",
   "type": "module",
   "description": "我的世界：地下城 (Minecraft Dungeons) 纯本地离线网页存档编辑器",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "node server.js",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test tests/*.ts",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "typecheck:node": "tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",

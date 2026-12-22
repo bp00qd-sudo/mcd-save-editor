@@ -31,11 +31,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit tests
-        run: node --test tests/aes.test.ts tests/codec-and-ops.test.ts tests/real-save-and-spec.test.ts
+      - name: Typecheck app, config, and tests
+        run: npm run typecheck
 
-      - name: Build single-file bundle
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle
         run: npm run build
+
+      - name: Upload offline bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcd-save-editor-dist
+          path: ./dist
+          retention-days: 30
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
