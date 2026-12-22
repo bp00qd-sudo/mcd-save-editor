@@ -1,5 +1,7 @@
 /* Minecraft Dungeons — Warm Carved Obsidian & Basalt Design Tokens */
 :root {
+  color-scheme: dark;
+
   /* Backdrop & Layered Stone Surfaces */
   --bg-canvas: #0f1115;
   --bg-surface: #171a20;

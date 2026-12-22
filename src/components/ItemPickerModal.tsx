@@ -66,132 +66,134 @@ export function ItemPickerModal({
           </button>
         </div>
 
-        <div className="modal-body">
-          <div className="toolbar-row">
-            <div className="search-box">
-              <SearchIcon size={15} className="search-box-icon" />
-              <input
-                type="text"
-                className="input"
-                autoFocus
-                placeholder="搜索中文名、英文名、ID 或 DLC..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-            <select
-              className="select toolbar-select"
-              value={rarity}
-              onChange={(e) => setRarity(e.target.value as ItemRarity | 'all')}
-              aria-label="筛选稀有度"
-            >
-              <option value="all">全部稀有度</option>
-              <option value="Unique">独特 (Unique)</option>
-              <option value="Rare">稀有 / 基础</option>
-              <option value="Common">普通 (Common)</option>
-            </select>
-          </div>
-
-          <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
-            <div className="filter-chip-group">
-              {(['all', 'melee', 'ranged', 'armor', 'artifact'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`chip-btn${category === cat ? ' active' : ''}`}
-                  onClick={() => setCategory(cat)}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={includeUnobtainable}
-                onChange={(e) => setIncludeUnobtainable(e.target.checked)}
-              />
-              <span>含未实装</span>
-            </label>
-          </div>
-
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            匹配结果：{results.length} 件装备
-          </div>
-
-          <div className="picker-item-grid">
-            {results.map((item) => {
-              const isCurrent = currentId?.toLowerCase() === item.id.toLowerCase();
-              const dlcLabel = item.dlc ? DLC_LABELS_ZH[item.dlc] ?? item.dlc : null;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`picker-tile rarity-${item.rarity}${isCurrent ? ' active' : ''}`}
-                  onClick={() => {
-                    onSelect(item.id, item.rarity, item.category);
-                    onClose();
-                  }}
-                  title={`${item.nameZh} · ${item.nameEn} (${item.id})`}
-                >
-                  <div className="picker-tile-sprite">
-                    <ItemSprite id={item.id} category={item.category} size={60} />
-                  </div>
-                  <div className="picker-tile-name">{item.nameZh}</div>
-                  <div className="picker-tile-sub mono">{item.id}</div>
-                  <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', justifyContent: 'center' }}>
-                    <span className={rarityBadgeClass(item.rarity)} style={{ fontSize: 9.5, padding: '0 4px' }}>
-                      {RARITY_LABELS[item.rarity] ?? item.rarity}
-                    </span>
-                    {dlcLabel && (
-                      <span className="badge" style={{ fontSize: 9.5, padding: '0 4px' }}>
-                        {dlcLabel}
-                      </span>
-                    )}
-                    {item.soul && (
-                      <span className="badge badge-rare" style={{ fontSize: 9.5, padding: '0 4px' }}>
-                        灵魂
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-            {results.length === 0 && (
-              <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
-                未找到匹配装备，可在下方直接输入自定义内部 ID。
+        <div className="modal-body modal-body-picker">
+          <div className="picker-controls">
+            <div className="toolbar-row">
+              <div className="search-box">
+                <SearchIcon size={15} className="search-box-icon" />
+                <input
+                  type="text"
+                  className="input"
+                  autoFocus
+                  placeholder="搜索中文名、英文名、ID 或 DLC..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
               </div>
-            )}
+              <select
+                className="select toolbar-select"
+                value={rarity}
+                onChange={(e) => setRarity(e.target.value as ItemRarity | 'all')}
+                aria-label="筛选稀有度"
+              >
+                <option value="all">全部稀有度</option>
+                <option value="Unique">独特 (Unique)</option>
+                <option value="Rare">稀有 / 基础</option>
+                <option value="Common">普通 (Common)</option>
+              </select>
+            </div>
+
+            <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
+              <div className="filter-chip-group">
+                {(['all', 'melee', 'ranged', 'armor', 'artifact'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`chip-btn${category === cat ? ' active' : ''}`}
+                    onClick={() => setCategory(cat)}
+                  >
+                    {CATEGORY_LABELS[cat]}
+                  </button>
+                ))}
+              </div>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={includeUnobtainable}
+                  onChange={(e) => setIncludeUnobtainable(e.target.checked)}
+                />
+                <span>含未实装</span>
+              </label>
+            </div>
+
+            <div className="picker-count">
+              匹配结果：{results.length} 件装备
+            </div>
           </div>
 
-          <div className="inspector-divider" />
-          <div className="toolbar-row">
-            <input
-              type="text"
-              className="input mono"
-              style={{ flex: 1 }}
-              placeholder="或输入自定义物品 ID（例如 Sword_Unique1 或 Mod 物品）..."
-              value={customId}
-              onChange={(e) => setCustomId(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && customId.trim()) {
-                  onSelect(customId.trim());
-                  onClose();
-                }
-              }}
-            />
-            <button
-              type="button"
-              className="btn btn-sm btn-emerald"
-              disabled={!customId.trim()}
-              onClick={() => {
+          <div className="picker-scroll-region">
+            <div className="picker-item-grid">
+              {results.map((item) => {
+                const isCurrent = currentId?.toLowerCase() === item.id.toLowerCase();
+                const dlcLabel = item.dlc ? DLC_LABELS_ZH[item.dlc] ?? item.dlc : null;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`picker-tile rarity-${item.rarity}${isCurrent ? ' active' : ''}`}
+                    onClick={() => {
+                      onSelect(item.id, item.rarity, item.category);
+                      onClose();
+                    }}
+                    title={`${item.nameZh} · ${item.nameEn} (${item.id})`}
+                  >
+                    <div className="picker-tile-sprite">
+                      <ItemSprite id={item.id} category={item.category} size={60} />
+                    </div>
+                    <div className="picker-tile-name">{item.nameZh}</div>
+                    <div className="picker-tile-sub mono">{item.id}</div>
+                    <div className="picker-tile-badges">
+                      <span className={rarityBadgeClass(item.rarity)} style={{ fontSize: 9.5, padding: '0 4px' }}>
+                        {RARITY_LABELS[item.rarity] ?? item.rarity}
+                      </span>
+                      {dlcLabel && (
+                        <span className="badge" style={{ fontSize: 9.5, padding: '0 4px' }}>
+                          {dlcLabel}
+                        </span>
+                      )}
+                      {item.soul && (
+                        <span className="badge badge-rare" style={{ fontSize: 9.5, padding: '0 4px' }}>
+                          灵魂
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+              {results.length === 0 && (
+                <div className="picker-empty">
+                  未找到匹配装备，可在下方直接输入自定义内部 ID。
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="modal-foot picker-footer">
+          <input
+            type="text"
+            className="input mono picker-custom-input"
+            placeholder="自定义物品 ID，如 Sword_Unique1"
+            value={customId}
+            onChange={(e) => setCustomId(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && customId.trim()) {
                 onSelect(customId.trim());
                 onClose();
-              }}
-            >
-              <PlusIcon size={14} /> 使用自定义 ID
-            </button>
-          </div>
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-sm btn-emerald picker-custom-btn"
+            disabled={!customId.trim()}
+            onClick={() => {
+              onSelect(customId.trim());
+              onClose();
+            }}
+          >
+            <PlusIcon size={14} /> 使用自定义 ID
+          </button>
         </div>
       </div>
     </div>
