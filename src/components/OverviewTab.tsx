@@ -31,6 +31,7 @@ import {
   rarityBadgeClass,
   parseThreatNumber,
 } from './uiHelpers';
+import { BufferedNumberInput } from './BufferedInputs';
 
 interface OverviewTabProps {
   data: McdSaveData;
@@ -319,16 +320,13 @@ export function OverviewTab({
               <StarXpIcon size={15} style={{ color: 'var(--gold-bright)' }} />
             </div>
             <div className="stat-control-row">
-              <input
-                type="number"
+              <BufferedNumberInput
                 className="input input-compact tabular"
                 min={1}
                 max={2980}
+                integer
                 value={prog.level}
-                onChange={(e) => {
-                  const v = parseInt(e.target.value, 10);
-                  if (Number.isFinite(v) && v >= 1) onSetLevel(v);
-                }}
+                onCommit={(v) => onSetLevel(v)}
                 aria-label="修改角色等级"
                 id="input-hero-level"
               />
@@ -394,17 +392,14 @@ export function OverviewTab({
                         <span className="currency-type-tag">{c.type}</span>
                       </div>
                     </div>
-                    <input
-                      type="number"
+                    <BufferedNumberInput
                       className="input tabular"
                       style={{ fontSize: 15, fontWeight: 700 }}
                       min={0}
                       max={999999999}
+                      integer
                       value={count}
-                      onChange={(e) => {
-                        const v = parseInt(e.target.value, 10);
-                        onSetCurrency(c.type, Number.isFinite(v) ? v : 0);
-                      }}
+                      onCommit={(v) => onSetCurrency(c.type, v)}
                       aria-label={`${info.nameZh} 数量`}
                     />
                     <div className="currency-quick-btns">
@@ -486,16 +481,13 @@ export function OverviewTab({
                   <span className="boost-row-desc">常规上限 251（高塔最高 263）</span>
                 </div>
                 <div className="boost-controls">
-                  <input
-                    type="number"
+                  <BufferedNumberInput
                     className="input input-compact tabular"
                     min={1}
                     max={500}
+                    integer
                     value={targetPower}
-                    onChange={(e) => {
-                      const v = parseInt(e.target.value, 10);
-                      if (Number.isFinite(v)) setTargetPower(Math.max(1, v));
-                    }}
+                    onCommit={(v) => setTargetPower(v)}
                     aria-label="目标战力"
                   />
                   <button
@@ -593,38 +585,28 @@ export function OverviewTab({
                   <label className="inspector-label" htmlFor="input-selected-threat">
                     <span>当前威胁等级</span>
                   </label>
-                  <input
+                  <BufferedNumberInput
                     id="input-selected-threat"
-                    type="number"
                     className="input tabular"
                     min={0}
                     max={25}
+                    integer
                     value={currentThreat}
-                    onChange={(e) => {
-                      const v = parseInt(e.target.value, 10);
-                      if (Number.isFinite(v)) {
-                        onSetSelectedDifficulty(selectedDiff, Math.max(0, v));
-                      }
-                    }}
+                    onCommit={(v) => onSetSelectedDifficulty(selectedDiff, v)}
                   />
                 </div>
                 <div className="inspector-section">
                   <label className="inspector-label" htmlFor="input-unlocked-threat">
                     <span>已解锁威胁等级</span>
                   </label>
-                  <input
+                  <BufferedNumberInput
                     id="input-unlocked-threat"
-                    type="number"
                     className="input tabular"
                     min={0}
                     max={25}
+                    integer
                     value={unlockedThreat}
-                    onChange={(e) => {
-                      const v = parseInt(e.target.value, 10);
-                      if (Number.isFinite(v)) {
-                        onSetUnlockedThreat(Math.max(0, v));
-                      }
-                    }}
+                    onCommit={(v) => onSetUnlockedThreat(v)}
                   />
                 </div>
               </div>

@@ -10,6 +10,7 @@ import {
   type McdRarity,
 } from '../core';
 import {
+  DEFAULT_ENCHANTMENTS_BY_CATEGORY,
   lookupEnchantment,
   lookupItem,
   resolveEnchantmentLabel,
@@ -37,6 +38,7 @@ import {
 } from './uiHelpers';
 import { ItemPickerModal } from './ItemPickerModal';
 import { EnchantmentPickerModal } from './EnchantmentPickerModal';
+import { BufferedNumberInput, BufferedRange } from './BufferedInputs';
 
 interface ItemInspectorProps {
   item: McdItem;
@@ -56,12 +58,6 @@ interface ItemInspectorProps {
   onRemoveGilded: (index: number) => void;
   onNotify: (kind: 'success' | 'warning' | 'error' | 'info', msg: string) => void;
 }
-
-const DEFAULT_ENCHANTS_BY_CATEGORY: Record<string, string[]> = {
-  melee: ['CriticalHit', 'Leeching', 'VoidTouchedMelee'],
-  ranged: ['Multishot', 'ChainReaction', 'TempoTheft'],
-  armor: ['Cooldown', 'PotionFortification', 'Chilling'],
-};
 
 const ROMAN_NUMERALS = ['', 'I', 'II', 'III'] as const;
 
@@ -90,17 +86,24 @@ export function ItemInspector({
   const [showRawJson, setShowRawJson] = useState(false);
   const [rawText, setRawText] = useState('');
   const [rawError, setRawError] = useState<string | null>(null);
+  const [previewPowerLevel, setPreviewPowerLevel] = useState<number | null>(null);
 
   useEffect(() => {
     setRawText(JSON.stringify(item, null, 2));
     setRawError(null);
   }, [item, itemIndex]);
 
+  useEffect(() => {
+    setPreviewPowerLevel(null);
+  }, [itemIndex, item.power]);
+
   const meta = lookupItem(item.type);
   const label = resolveItemLabel(item.type);
   const rarity = normalizeRarity(item.rarity ?? meta?.rarity);
   const category: ItemCategory | undefined = meta?.category;
   const displayPower = powerFromFloat(item.power);
+  const activePowerLevel = previewPowerLevel ?? displayPower;
+  const activePowerFloat = previewPowerLevel !== null ? powerToFloat(previewPowerLevel) : item.power;
   const slotOptions = inferSlotOptionsForCategory(category);
   const isGilded = Boolean(item.gilded || item.netheriteEnchant);
   const gildedEnchant =
@@ -143,7 +146,7 @@ export function ItemInspector({
     if (isGilded) {
       onRemoveGilded(itemIndex);
     } else {
-      const fallback = category === 'ranged' ? 'Multishot' : category === 'armor' ? 'Cooldown' : 'CriticalHit';
+      const fallback = DEFAULT_ENCHANTMENTS_BY_CATEGORY[category ?? 'melee'][0] ?? 'CriticalHit';
       onSetGilded(itemIndex, fallback, 3);
     }
   };
@@ -177,7 +180,7 @@ export function ItemInspector({
 
         <div className="inspector-meta-row">
           <span className={rarityBadgeClass(rarity)}>{RARITY_LABELS[rarity]}</span>
-          <span className="badge mono tabular">战力 {displayPower}</span>
+          <span className="badge mono tabular">战力 {activePowerLevel}</span>
           {isGilded && (
             <span className="badge badge-gold">
               <GildedIcon size={11} /> 镀金
@@ -219,34 +222,30 @@ export function ItemInspector({
           <div className="inspector-label">
             <span>装备战力等级</span>
             <span className="mono tabular" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              原始 float: {Number(item.power).toFixed(4)}
+              原始 float: {Number(activePowerFloat).toFixed(4)}
             </span>
           </div>
           <div className="power-control-grid">
-            <input
-              type="range"
+            <BufferedRange
               className="range"
               min={1}
               max={263}
               value={Math.min(263, Math.max(1, displayPower))}
-              onChange={(e) => {
-                const pl = parseInt(e.target.value, 10);
+              onPreviewChange={setPreviewPowerLevel}
+              onCommit={(pl) => {
                 onUpdateItem(itemIndex, { power: powerToFloat(pl) });
               }}
               aria-label="调整战力等级滑块"
             />
-            <input
-              type="number"
+            <BufferedNumberInput
               className="input tabular"
               style={{ textAlign: 'right', fontWeight: 700 }}
               min={1}
               max={999}
-              value={displayPower}
-              onChange={(e) => {
-                const pl = parseInt(e.target.value, 10);
-                if (Number.isFinite(pl) && pl >= 1) {
-                  onUpdateItem(itemIndex, { power: powerToFloat(pl) });
-                }
+              integer
+              value={activePowerLevel}
+              onCommit={(pl) => {
+                onUpdateItem(itemIndex, { power: powerToFloat(pl) });
               }}
               aria-label="输入战力等级"
             />
@@ -262,15 +261,15 @@ export function ItemInspector({
                 {preset} 战力
               </button>
             ))}
-            <input
-              type="number"
+            <BufferedNumberInput
               step="0.01"
               className="input mono tabular"
               style={{ width: 168, maxWidth: '100%', padding: '3px 7px', fontSize: 11, marginLeft: 'auto' }}
-              value={item.power}
-              onChange={(e) => {
-                const f = parseFloat(e.target.value);
-                if (Number.isFinite(f) && f > 0) onUpdateItem(itemIndex, { power: f });
+              clamp={false}
+              validate={(f) => f > 0}
+              value={activePowerFloat}
+              onCommit={(f) => {
+                onUpdateItem(itemIndex, { power: f });
               }}
               title="直接编辑底层 float power 数值"
               aria-label="底层 power 浮点数"
@@ -454,7 +453,7 @@ export function ItemInspector({
                     onClick={() =>
                       onAddEnchantChunk(
                         itemIndex,
-                        DEFAULT_ENCHANTS_BY_CATEGORY[category ?? 'melee']
+                        DEFAULT_ENCHANTMENTS_BY_CATEGORY[category ?? 'melee']
                       )
                     }
                   >
@@ -612,7 +611,7 @@ export function ItemInspector({
               aria-label="当前物品原始 JSON"
             />
             {rawError && (
-              <div style={{ fontSize: 11, color: '#f4a09d', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ fontSize: 11, color: 'var(--danger-bright)', fontFamily: 'var(--font-mono)' }}>
                 {rawError}
               </div>
             )}

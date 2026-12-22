@@ -109,9 +109,28 @@ function guessEncodingWithoutBom(bytes: Uint8Array): McdTextEncoding {
   return 'utf-8';
 }
 
-function decodeTextBytes(bytes: Uint8Array, encoding: McdTextEncoding): string {
-  const decoder = new TextDecoder(encoding, { fatal: false });
-  return decoder.decode(bytes);
+interface DecodedTextResult {
+  text: string;
+  lossyDecode: boolean;
+  lossyDecodeReason?: string;
+}
+
+function decodeTextBytes(bytes: Uint8Array, encoding: McdTextEncoding): DecodedTextResult {
+  try {
+    const strictDecoder = new TextDecoder(encoding, { fatal: true });
+    return {
+      text: strictDecoder.decode(bytes),
+      lossyDecode: false,
+    };
+  } catch (err) {
+    const fallbackDecoder = new TextDecoder(encoding, { fatal: false });
+    const detail = err instanceof Error ? err.message : String(err);
+    return {
+      text: fallbackDecoder.decode(bytes),
+      lossyDecode: true,
+      lossyDecodeReason: `检测到无效的 ${encoding.toUpperCase()} 字节序列，已回退为替换字符 (U+FFFD) 解码（${detail}）。直接导出可能损坏原始数据。`,
+    };
+  }
 }
 
 function encodeTextBytes(text: string, encoding: McdTextEncoding, includeBom: boolean): Uint8Array {
@@ -268,6 +287,8 @@ function parseJsonPayload(
   lineEnding: '\n' | '\r\n';
   trailingRawSuffix?: string;
   hadConsoleTrailingData?: boolean;
+  lossyDecode?: boolean;
+  lossyDecodeReason?: string;
 } {
   const bomInfo = detectBom(rawBytes);
   const encoding = bomInfo ? bomInfo.encoding : guessEncodingWithoutBom(rawBytes);
@@ -286,7 +307,8 @@ function parseJsonPayload(
     }
   }
 
-  const fullText = decodeTextBytes(rawBytes.subarray(contentStart, sliceEnd), encoding);
+  const decodedText = decodeTextBytes(rawBytes.subarray(contentStart, sliceEnd), encoding);
+  const fullText = decodedText.text;
   const trimmed = fullText.trim();
   if (!trimmed.startsWith('{')) {
     throw new Error('Decoded payload does not start with a JSON object ("{").');
@@ -333,6 +355,12 @@ function parseJsonPayload(
     lineEnding: detectLineEnding(textToParse),
     trailingRawSuffix,
     hadConsoleTrailingData,
+    ...(decodedText.lossyDecode
+      ? {
+          lossyDecode: true,
+          lossyDecodeReason: decodedText.lossyDecodeReason,
+        }
+      : {}),
   };
 }
 
@@ -398,6 +426,8 @@ function tryDecodeEncryptedWithKey(
     preserveNulls: false,
   });
 
+  let firstLossyResult: LoadedSave | null = null;
+
   for (const candidate of candidates) {
     try {
       const parsed = parseJsonPayload(candidate.bytes, { preserveNulls: candidate.preserveNulls });
@@ -424,19 +454,31 @@ function tryDecodeEncryptedWithKey(
         footerBytes: footerBytes && footerBytes.length > 0 ? footerBytes.slice() : undefined,
         trailingRawSuffix: parsed.trailingRawSuffix,
         hadConsoleTrailingData: parsed.hadConsoleTrailingData,
+        ...(parsed.lossyDecode
+          ? {
+              lossyDecode: true,
+              lossyDecodeReason: parsed.lossyDecodeReason,
+            }
+          : {}),
         formatLabel: `D001 加密 .dat (${paddingLabel})`,
       };
-      return {
+      const result: LoadedSave = {
         data: parsed.data,
         format,
         rawJson: parsed.rawJson,
       };
+      if (!parsed.lossyDecode) {
+        return result;
+      }
+      if (!firstLossyResult) {
+        firstLossyResult = result;
+      }
     } catch {
       // Try next padding candidate
     }
   }
 
-  return null;
+  return firstLossyResult;
 }
 
 /**
@@ -475,6 +517,7 @@ export function decodeSaveFile(
       candidateKeys.push(k);
     }
 
+    let firstLossyDecoded: LoadedSave | null = null;
     for (const key of candidateKeys) {
       const decoded = tryDecodeEncryptedWithKey(
         payloadBytes,
@@ -485,8 +528,16 @@ export function decodeSaveFile(
         options.fileName
       );
       if (decoded) {
-        return decoded;
+        if (!decoded.format.lossyDecode) {
+          return decoded;
+        }
+        if (!firstLossyDecoded) {
+          firstLossyDecoded = decoded;
+        }
       }
+    }
+    if (firstLossyDecoded) {
+      return firstLossyDecoded;
     }
 
     throw new Error(
@@ -531,6 +582,12 @@ export function decodeSaveFile(
       lineEnding: parsed.lineEnding,
       trailingRawSuffix: parsed.trailingRawSuffix,
       hadConsoleTrailingData: parsed.hadConsoleTrailingData,
+      ...(parsed.lossyDecode
+        ? {
+            lossyDecode: true,
+            lossyDecodeReason: parsed.lossyDecodeReason,
+          }
+        : {}),
       formatLabel: label,
     },
   };

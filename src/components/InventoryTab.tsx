@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   EQUIPMENT_SLOTS,
   getEquippedItems,
@@ -6,9 +6,10 @@ import {
   type McdEnchantment,
   type McdEquipmentSlot,
   type McdItem,
+  type McdRarity,
   type McdSaveData,
 } from '../core';
-import { lookupItem, resolveItemLabel, type ItemCategory, type ItemRarity } from '../data';
+import { lookupItem, resolveItemLabel, type CatalogItem, type ItemCategory, type ItemRarity } from '../data';
 import {
   SearchIcon,
   PlusIcon,
@@ -35,6 +36,80 @@ const RARITY_RANK: Record<string, number> = {
   Rare: 2,
   Common: 1,
 };
+
+interface InventoryCardEntry {
+  item: McdItem;
+  index: number;
+  meta: CatalogItem | undefined;
+  label: { nameZh: string; nameEn: string; matched: boolean };
+  rarity: McdRarity;
+  category: ItemCategory | undefined;
+  isGilded: boolean;
+  powerLevel: number;
+}
+
+interface InventoryCardProps {
+  entry: InventoryCardEntry;
+  isSelected: boolean;
+  onSelect: (index: number) => void;
+}
+
+const InventoryCard = memo(function InventoryCard({
+  entry,
+  isSelected,
+  onSelect,
+}: InventoryCardProps) {
+  const activeEnchants = Array.isArray(entry.item.enchantments)
+    ? entry.item.enchantments.filter((e) => e && e.level > 0).length
+    : 0;
+  const totalChunks = Array.isArray(entry.item.enchantments)
+    ? Math.min(3, Math.ceil(entry.item.enchantments.length / 3))
+    : 0;
+
+  return (
+    <button
+      type="button"
+      className={`item-card rarity-${entry.rarity}${entry.isGilded ? ' is-gilded' : ''}${
+        isSelected ? ' selected' : ''
+      }`}
+      onClick={() => onSelect(entry.index)}
+    >
+      <div className={`item-card-stage rarity-${entry.rarity}`}>
+        {entry.isGilded && (
+          <span className="item-gilded-ribbon" title="镀金装备">
+            <GildedIcon size={10} /> 镀金
+          </span>
+        )}
+        <span className="item-power-crest">{entry.powerLevel}</span>
+        {entry.item.equipmentSlot && <span className="item-equipped-dot">已装备</span>}
+        <ItemSprite id={entry.item.type} category={entry.category} size={74} />
+      </div>
+
+      <div style={{ minWidth: 0 }}>
+        <div className="item-card-name" title={entry.label.nameZh}>
+          {entry.label.nameZh}
+        </div>
+        <div className="item-card-sub mono" title={entry.item.type}>
+          {entry.item.type}
+        </div>
+      </div>
+
+      <div className="item-card-badges">
+        <span className={rarityBadgeClass(entry.rarity)} style={{ fontSize: 10, padding: '0 5px' }}>
+          {RARITY_LABELS[entry.rarity]}
+        </span>
+        {entry.item.gifted && <GiftIcon size={12} style={{ color: 'var(--rare-bright)' }} />}
+        {totalChunks > 0 && (
+          <span className="enchant-pips" title={`已激活 ${activeEnchants} / ${totalChunks} 个附魔槽`}>
+            {Array.from({ length: totalChunks }).map((_, idx) => (
+              <span key={idx} className={`enchant-pip${idx < activeEnchants ? ' filled' : ''}`} />
+            ))}
+          </span>
+        )}
+      </div>
+    </button>
+  );
+});
 
 interface InventoryTabProps {
   data: McdSaveData;
@@ -90,9 +165,9 @@ export function InventoryTab({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const items = Array.isArray(data.items) ? data.items : [];
+  const items = useMemo(() => (Array.isArray(data.items) ? data.items : []), [data.items]);
   const storageChestCount = Array.isArray(data.storageChestItems) ? data.storageChestItems.length : 0;
-  const equippedMap = getEquippedItems(data);
+  const equippedMap = useMemo(() => getEquippedItems(data), [data]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,6 +230,7 @@ export function InventoryTab({
   const inspectorNode =
     selectedItem && selectedIndex !== null ? (
       <ItemInspector
+        key={selectedIndex}
         item={selectedItem}
         itemIndex={selectedIndex}
         showCloseButton={isNarrow}
@@ -361,67 +437,14 @@ export function InventoryTab({
             </div>
           ) : (
             <div className="inventory-grid">
-              {filteredItems.map((entry) => {
-                const isSelected = selectedIndex === entry.index;
-                const activeEnchants = Array.isArray(entry.item.enchantments)
-                  ? entry.item.enchantments.filter((e) => e && e.level > 0).length
-                  : 0;
-                const totalChunks = Array.isArray(entry.item.enchantments)
-                  ? Math.min(3, Math.ceil(entry.item.enchantments.length / 3))
-                  : 0;
-
-                return (
-                  <button
-                    key={entry.index}
-                    type="button"
-                    className={`item-card rarity-${entry.rarity}${entry.isGilded ? ' is-gilded' : ''}${
-                      isSelected ? ' selected' : ''
-                    }`}
-                    onClick={() => onSelectIndex(entry.index)}
-                  >
-                    <div className={`item-card-stage rarity-${entry.rarity}`}>
-                      {entry.isGilded && (
-                        <span className="item-gilded-ribbon" title="镀金装备">
-                          <GildedIcon size={10} /> 镀金
-                        </span>
-                      )}
-                      <span className="item-power-crest">{entry.powerLevel}</span>
-                      {entry.item.equipmentSlot && (
-                        <span className="item-equipped-dot">已装备</span>
-                      )}
-                      <ItemSprite id={entry.item.type} category={entry.category} size={74} />
-                    </div>
-
-                    <div style={{ minWidth: 0 }}>
-                      <div className="item-card-name" title={entry.label.nameZh}>
-                        {entry.label.nameZh}
-                      </div>
-                      <div className="item-card-sub mono" title={entry.item.type}>
-                        {entry.item.type}
-                      </div>
-                    </div>
-
-                    <div className="item-card-badges">
-                      <span className={rarityBadgeClass(entry.rarity)} style={{ fontSize: 10, padding: '0 5px' }}>
-                        {RARITY_LABELS[entry.rarity]}
-                      </span>
-                      {entry.item.gifted && (
-                        <GiftIcon size={12} style={{ color: 'var(--rare-bright)' }} />
-                      )}
-                      {totalChunks > 0 && (
-                        <span className="enchant-pips" title={`已激活 ${activeEnchants} / ${totalChunks} 个附魔槽`}>
-                          {Array.from({ length: totalChunks }).map((_, idx) => (
-                            <span
-                              key={idx}
-                              className={`enchant-pip${idx < activeEnchants ? ' filled' : ''}`}
-                            />
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+              {filteredItems.map((entry) => (
+                <InventoryCard
+                  key={entry.index}
+                  entry={entry}
+                  isSelected={selectedIndex === entry.index}
+                  onSelect={onSelectIndex}
+                />
+              ))}
             </div>
           )}
         </div>

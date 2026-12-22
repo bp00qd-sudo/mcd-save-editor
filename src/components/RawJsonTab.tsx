@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { McdSaveData, SaveValidationIssue } from '../core';
 import { CodeIcon, CopyIcon, DownloadIcon, CheckIcon, WarningIcon, UndoIcon } from '../icons/Icons';
 import { getJsonErrorLocation } from './uiHelpers';
@@ -11,6 +11,28 @@ interface RawJsonTabProps {
   onNotify: (kind: 'success' | 'warning' | 'error' | 'info', msg: string) => void;
 }
 
+function parseSaveJsonDraft(text: string):
+  | { ok: true; value: McdSaveData }
+  | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: '根节点必须是 JSON 对象（{ ... }）' };
+    }
+    return { ok: true, value: parsed as McdSaveData };
+  } catch (err) {
+    return { ok: false, error: getJsonErrorLocation(text, err) };
+  }
+}
+
+function countLines(text: string): number {
+  let count = 1;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) count++;
+  }
+  return count;
+}
+
 export function RawJsonTab({
   data,
   issues,
@@ -21,6 +43,8 @@ export function RawJsonTab({
   const serialized = useMemo(() => JSON.stringify(data, null, 2), [data]);
   const [draft, setDraft] = useState(serialized);
   const [dirtyDraft, setDirtyDraft] = useState(false);
+  const deferredDraft = useDeferredValue(draft);
+  const isParseStale = deferredDraft !== draft;
 
   // Sync draft when data changes externally (undo/redo or other tabs), unless user has unapplied text edits
   useEffect(() => {
@@ -29,27 +53,20 @@ export function RawJsonTab({
     }
   }, [serialized, dirtyDraft]);
 
-  const parseResult = useMemo(() => {
-    try {
-      const parsed = JSON.parse(draft) as unknown;
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        return { ok: false as const, error: '根节点必须是 JSON 对象（{ ... }）' };
-      }
-      return { ok: true as const, value: parsed as McdSaveData };
-    } catch (err) {
-      return { ok: false as const, error: getJsonErrorLocation(draft, err) };
-    }
-  }, [draft]);
+  const parseResult = useMemo(() => parseSaveJsonDraft(deferredDraft), [deferredDraft]);
 
-  const lineCount = useMemo(() => draft.split('\n').length, [draft]);
-  const topKeysCount = Object.keys(data).length;
+  const lineCount = useMemo(() => countLines(deferredDraft), [deferredDraft]);
+  const topKeysCount = useMemo(() => Object.keys(data).length, [data]);
 
   const handleFormat = () => {
-    if (!parseResult.ok) {
+    const fresh = parseSaveJsonDraft(draft);
+    if (!fresh.ok) {
       onNotify('error', '当前 JSON 存在语法错误，无法格式化');
       return;
     }
-    setDraft(JSON.stringify(parseResult.value, null, 2));
+    const formatted = JSON.stringify(fresh.value, null, 2);
+    setDraft(formatted);
+    setDirtyDraft(formatted !== serialized);
   };
 
   const handleRevert = () => {
@@ -59,11 +76,12 @@ export function RawJsonTab({
   };
 
   const handleApply = () => {
-    if (!parseResult.ok) {
-      onNotify('error', `无法应用：${parseResult.error}`);
+    const fresh = parseSaveJsonDraft(draft);
+    if (!fresh.ok) {
+      onNotify('error', `无法应用：${fresh.error}`);
       return;
     }
-    onApplyJson(parseResult.value);
+    onApplyJson(fresh.value);
     setDirtyDraft(false);
     onNotify('success', '已应用原始 JSON 修改（可随时撤销）');
   };
@@ -87,7 +105,12 @@ export function RawJsonTab({
             <span className="badge">{topKeysCount} 个顶级键</span>
           </div>
           <div className="toolbar-row">
-            <button type="button" className="btn btn-xs" onClick={handleFormat} disabled={!parseResult.ok}>
+            <button
+              type="button"
+              className="btn btn-xs"
+              onClick={handleFormat}
+              disabled={!isParseStale && !parseResult.ok}
+            >
               格式化缩进
             </button>
             <button type="button" className="btn btn-xs" onClick={handleCopy}>
@@ -103,7 +126,7 @@ export function RawJsonTab({
               type="button"
               className="btn btn-xs btn-emerald"
               onClick={handleApply}
-              disabled={!dirtyDraft || !parseResult.ok}
+              disabled={!dirtyDraft || (!isParseStale && !parseResult.ok)}
               id="btn-apply-raw-json"
             >
               <CheckIcon size={12} /> 应用到存档
@@ -113,7 +136,9 @@ export function RawJsonTab({
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="json-status-row">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              {parseResult.ok ? (
+              {isParseStale ? (
+                <span className="badge">校验中...</span>
+              ) : parseResult.ok ? (
                 <span className="badge badge-emerald">
                   <CheckIcon size={11} /> 语法有效
                 </span>
@@ -123,8 +148,8 @@ export function RawJsonTab({
                 </span>
               )}
               {dirtyDraft && <span className="badge badge-gold">存在未应用更改</span>}
-              {!parseResult.ok && (
-                <span style={{ color: '#f4a09d', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+              {!isParseStale && !parseResult.ok && (
+                <span style={{ color: 'var(--danger-bright)', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
                   {parseResult.error}
                 </span>
               )}

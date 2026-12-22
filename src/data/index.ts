@@ -3,18 +3,18 @@
  * Pure TypeScript, zero external dependencies.
  */
 
-export * from './types';
-export { CURRENCIES, RARITIES, RARITY_MAP, DLC_LABELS_ZH } from './currencies';
-export { ITEMS, MELEE_ITEMS, RANGED_ITEMS, ARMOR_ITEMS, ARTIFACT_ITEMS } from './items';
-export { ENCHANTMENTS } from './enchantments';
-export { MISSIONS } from './missions';
-export { COSMETICS } from './cosmetics';
+export type * from './types.ts';
+export { CURRENCIES, RARITIES, RARITY_MAP, DLC_LABELS_ZH } from './currencies.ts';
+export { ITEMS, MELEE_ITEMS, RANGED_ITEMS, ARMOR_ITEMS, ARTIFACT_ITEMS } from './items.ts';
+export { ENCHANTMENTS, DEFAULT_ENCHANTMENTS_BY_CATEGORY } from './enchantments.ts';
+export { MISSIONS } from './missions.ts';
+export { COSMETICS } from './cosmetics.ts';
 
-import { CURRENCIES, RARITY_MAP } from './currencies';
-import { ITEMS } from './items';
-import { ENCHANTMENTS } from './enchantments';
-import { MISSIONS } from './missions';
-import { COSMETICS } from './cosmetics';
+import { CURRENCIES, RARITY_MAP } from './currencies.ts';
+import { ITEMS } from './items.ts';
+import { ENCHANTMENTS } from './enchantments.ts';
+import { MISSIONS } from './missions.ts';
+import { COSMETICS } from './cosmetics.ts';
 import type {
   CatalogCosmetic,
   CatalogCurrency,
@@ -27,7 +27,7 @@ import type {
   ResolvedLabel,
   SearchEnchantmentFilters,
   SearchItemFilters,
-} from './types';
+} from './types.ts';
 
 // ---------------------------------------------------------------------------
 // ID Normalization & Humanization Helpers

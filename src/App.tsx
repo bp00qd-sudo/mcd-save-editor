@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import {
   MCD1_KNOWN_SAVE_KEYS,
   MCD1_MAGIC_HEADER,
@@ -53,7 +63,12 @@ import {
   type McdSaveData,
   type SaveFormatInfo,
 } from './core';
-import { lookupEnchantment, type ItemCategory, type ItemRarity } from './data';
+import {
+  DEFAULT_ENCHANTMENTS_BY_CATEGORY,
+  lookupEnchantment,
+  type ItemCategory,
+  type ItemRarity,
+} from './data';
 import {
   BackpackIcon,
   CodeIcon,
@@ -76,6 +91,14 @@ import { triggerFileDownload } from './components/uiHelpers';
 
 type WorkspaceTab = 'overview' | 'inventory' | 'missions' | 'cosmetics' | 'json';
 
+const WORKSPACE_TABS: readonly WorkspaceTab[] = [
+  'overview',
+  'inventory',
+  'missions',
+  'cosmetics',
+  'json',
+];
+
 interface ConfirmState {
   title: string;
   message: string;
@@ -84,23 +107,153 @@ interface ConfirmState {
   onConfirm: () => void;
 }
 
+interface DocumentState {
+  format: SaveFormatInfo | null;
+  fileName: string;
+  history: HistoryState<McdSaveData> | null;
+  savedPresent: McdSaveData | null;
+  selectedItemIndex: number | null;
+}
+
+type DocumentAction =
+  | {
+      type: 'LOAD_SAVE';
+      format: SaveFormatInfo;
+      fileName: string;
+      data: McdSaveData;
+      selectedItemIndex: number | null;
+    }
+  | { type: 'COMMIT'; updater: (prev: McdSaveData) => McdSaveData }
+  | { type: 'UNDO' }
+  | { type: 'REDO' }
+  | { type: 'MARK_SAVED'; savedPresent?: McdSaveData }
+  | { type: 'SELECT_ITEM'; index: number | null }
+  | { type: 'ADD_ITEM'; item: McdItem }
+  | { type: 'DUPLICATE_ITEM'; index: number }
+  | { type: 'DELETE_ITEM'; index: number };
+
+const INITIAL_DOCUMENT_STATE: DocumentState = {
+  format: null,
+  fileName: '',
+  history: null,
+  savedPresent: null,
+  selectedItemIndex: null,
+};
+
+function documentReducer(state: DocumentState, action: DocumentAction): DocumentState {
+  switch (action.type) {
+    case 'LOAD_SAVE':
+      return {
+        format: action.format,
+        fileName: action.fileName,
+        history: createHistory(action.data, 60),
+        savedPresent: action.data,
+        selectedItemIndex: action.selectedItemIndex,
+      };
+    case 'COMMIT': {
+      if (!state.history) return state;
+      const next = action.updater(state.history.present);
+      if (next === state.history.present) return state;
+      return {
+        ...state,
+        history: pushHistory(state.history, next),
+      };
+    }
+    case 'UNDO': {
+      if (!state.history || !canUndo(state.history)) return state;
+      return {
+        ...state,
+        history: undoHistory(state.history),
+      };
+    }
+    case 'REDO': {
+      if (!state.history || !canRedo(state.history)) return state;
+      return {
+        ...state,
+        history: redoHistory(state.history),
+      };
+    }
+    case 'MARK_SAVED': {
+      if (!state.history) return state;
+      const target = action.savedPresent ?? state.history.present;
+      if (state.savedPresent === target) return state;
+      return {
+        ...state,
+        savedPresent: target,
+      };
+    }
+    case 'SELECT_ITEM':
+      if (state.selectedItemIndex === action.index) return state;
+      return {
+        ...state,
+        selectedItemIndex: action.index,
+      };
+    case 'ADD_ITEM': {
+      if (!state.history) return state;
+      const next = addItem(state.history.present, action.item);
+      if (next === state.history.present) return state;
+      const nextIndex = Array.isArray(next.items) && next.items.length > 0 ? next.items.length - 1 : null;
+      return {
+        ...state,
+        history: pushHistory(state.history, next),
+        selectedItemIndex: nextIndex,
+      };
+    }
+    case 'DUPLICATE_ITEM': {
+      if (!state.history) return state;
+      const next = duplicateItem(state.history.present, action.index);
+      if (next === state.history.present) return state;
+      return {
+        ...state,
+        history: pushHistory(state.history, next),
+        selectedItemIndex: action.index + 1,
+      };
+    }
+    case 'DELETE_ITEM': {
+      if (!state.history) return state;
+      const next = deleteItem(state.history.present, action.index);
+      if (next === state.history.present) return state;
+      let nextSelected = state.selectedItemIndex;
+      if (nextSelected !== null) {
+        if (nextSelected === action.index) {
+          nextSelected = null;
+        } else if (nextSelected > action.index) {
+          nextSelected -= 1;
+        }
+      }
+      return {
+        ...state,
+        history: pushHistory(state.history, next),
+        selectedItemIndex: nextSelected,
+      };
+    }
+  }
+}
+
 function getBaseFileName(fileName: string): string {
   return fileName.replace(/\.(dat|sav|json)$/i, '') || 'Character';
 }
 
 export function App() {
-  const [format, setFormat] = useState<SaveFormatInfo | null>(null);
-  const [fileName, setFileName] = useState<string>('');
-  const [history, setHistory] = useState<HistoryState<McdSaveData> | null>(null);
-  const [isDirty, setIsDirty] = useState(false);
+  const [doc, dispatch] = useReducer(documentReducer, INITIAL_DOCUMENT_STATE);
+  const { format, fileName, history, savedPresent, selectedItemIndex } = doc;
+  const data = history?.present ?? null;
+  const isDirty = Boolean(history && history.present !== savedPresent);
+
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
-  const [selectedItemIndex, setSelectedItemIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
   const toastIdRef = useRef(1);
   const hiddenFileInputRef = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>({});
+  const docRef = useRef(doc);
+
+  useLayoutEffect(() => {
+    docRef.current = doc;
+  }, [doc]);
 
   const notify = useCallback((kind: ToastKind, message: string) => {
     const id = toastIdRef.current++;
@@ -114,40 +267,43 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const data = history?.present ?? null;
-
   const commit = useCallback((updater: (prev: McdSaveData) => McdSaveData) => {
-    setHistory((prev) => {
-      if (!prev) return prev;
-      const next = updater(prev.present);
-      if (next === prev.present) return prev;
-      setIsDirty(true);
-      return pushHistory(prev, next);
-    });
+    dispatch({ type: 'COMMIT', updater });
   }, []);
 
   const handleUndo = useCallback(() => {
-    setHistory((prev) => {
-      if (!prev || !canUndo(prev)) return prev;
-      notify('info', '已撤销上一步操作');
-      setIsDirty(true);
-      return undoHistory(prev);
-    });
+    const currentHistory = docRef.current.history;
+    if (!currentHistory || !canUndo(currentHistory)) return;
+    dispatch({ type: 'UNDO' });
+    notify('info', '已撤销上一步操作');
   }, [notify]);
 
   const handleRedo = useCallback(() => {
-    setHistory((prev) => {
-      if (!prev || !canRedo(prev)) return prev;
-      notify('info', '已重做操作');
-      setIsDirty(true);
-      return redoHistory(prev);
-    });
+    const currentHistory = docRef.current.history;
+    if (!currentHistory || !canRedo(currentHistory)) return;
+    dispatch({ type: 'REDO' });
+    notify('info', '已重做操作');
   }, [notify]);
 
-  // Global Undo / Redo hotkeys (ignored when editing text inputs/textareas)
+  const undoRedoRefs = useRef({
+    hasHistory: false,
+    handleUndo,
+    handleRedo,
+  });
+
+  useLayoutEffect(() => {
+    undoRedoRefs.current = {
+      hasHistory: history !== null,
+      handleUndo,
+      handleRedo,
+    };
+  }, [history, handleUndo, handleRedo]);
+
+  // Global Undo / Redo hotkeys (attached once; ignored when editing text inputs/textareas)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!history) return;
+      const { hasHistory, handleUndo: undo, handleRedo: redo } = undoRedoRefs.current;
+      if (!hasHistory) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
@@ -156,15 +312,15 @@ export function App() {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
-        handleUndo();
+        undo();
       } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
         e.preventDefault();
-        handleRedo();
+        redo();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [history, handleUndo, handleRedo]);
+  }, []);
 
   // Warn before closing tab with unsaved changes
   useEffect(() => {
@@ -178,8 +334,15 @@ export function App() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [isDirty]);
 
-  const issues = useMemo(() => (data ? validateSaveData(data) : []), [data]);
-  const errorCount = issues.filter((i) => i.severity === 'error').length;
+  const deferredData = useDeferredValue(data);
+  const issues = useMemo(
+    () => (deferredData ? validateSaveData(deferredData) : []),
+    [deferredData]
+  );
+  const errorCount = useMemo(
+    () => issues.filter((i) => i.severity === 'error').length,
+    [issues]
+  );
 
   const isPowerfulFn = useCallback((id: string) => {
     return lookupEnchantment(id)?.tier === 'Powerful';
@@ -200,12 +363,14 @@ export function App() {
           notify('error', '这是全局设置文件 GlobalSave.sav，请选择 Character*.sav 角色存档');
           return;
         }
-        setFormat(loaded.format);
-        setFileName(file.name);
-        setHistory(createHistory(loaded.data, 60));
-        setSelectedItemIndex(null);
+        dispatch({
+          type: 'LOAD_SAVE',
+          format: loaded.format,
+          fileName: file.name,
+          data: loaded.data,
+          selectedItemIndex: null,
+        });
         setActiveTab('overview');
-        setIsDirty(false);
         notify('success', `已加载存档：${file.name}（${loaded.format.formatLabel}）`);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -222,22 +387,28 @@ export function App() {
   const handleLoadSample = useCallback(() => {
     const sampleData = createSampleSaveData();
     const jsonFmt = createDefaultJsonFormat('sample-hero.json');
-    setFormat({
-      ...jsonFmt,
-      formatLabel: '示例存档 (JSON)',
+    dispatch({
+      type: 'LOAD_SAVE',
+      format: {
+        ...jsonFmt,
+        formatLabel: '示例存档 (JSON)',
+      },
+      fileName: 'sample-hero.json',
+      data: sampleData,
+      selectedItemIndex: 0,
     });
-    setFileName('sample-hero.json');
-    setHistory(createHistory(sampleData, 60));
-    setSelectedItemIndex(0);
     setActiveTab('overview');
-    setIsDirty(false);
     setLoadError(null);
     notify('info', '已加载示例存档，可自由体验全部编辑功能');
   }, [notify]);
 
   const handleOpenNew = useCallback(() => {
     const triggerOpen = () => hiddenFileInputRef.current?.click();
-    if (isDirty) {
+    const currentDoc = docRef.current;
+    const currentlyDirty = Boolean(
+      currentDoc.history && currentDoc.history.present !== currentDoc.savedPresent
+    );
+    if (currentlyDirty) {
       setConfirmState({
         title: '切换存档文件',
         message: '当前存档存在尚未导出的修改，打开新文件将放弃这些更改。是否继续？',
@@ -251,87 +422,166 @@ export function App() {
     } else {
       triggerOpen();
     }
-  }, [isDirty]);
+  }, []);
 
   const handleExportJson = useCallback(() => {
-    if (!data || !format) return;
+    const { history: currentHistory, format: currentFormat, fileName: currentFileName } = docRef.current;
+    const currentData = currentHistory?.present;
+    if (!currentData || !currentFormat) return;
     try {
-      const jsonText = exportSaveJson(data, 2);
-      const outName = `${getBaseFileName(fileName)}.json`;
+      const jsonText = exportSaveJson(currentData, 2);
+      const outName = `${getBaseFileName(currentFileName)}.json`;
       triggerFileDownload(jsonText, outName, 'application/json;charset=utf-8');
       notify('success', `已导出明文 JSON：${outName}`);
     } catch (err) {
       notify('error', `导出 JSON 失败：${err instanceof Error ? err.message : String(err)}`);
     }
-  }, [data, format, fileName, notify]);
+  }, [notify]);
+
+  const performExportSav = useCallback(
+    (exportData: McdSaveData, exportFormat: SaveFormatInfo, exportFileName: string) => {
+      try {
+        const encoded = encodeSaveFile(exportData, exportFormat);
+        const outName = `${getBaseFileName(exportFileName)}_edited.sav`;
+        const buffer = encoded.buffer.slice(
+          encoded.byteOffset,
+          encoded.byteOffset + encoded.byteLength
+        ) as ArrayBuffer;
+        triggerFileDownload(buffer, outName, 'application/octet-stream');
+        dispatch({ type: 'MARK_SAVED', savedPresent: exportData });
+        notify('success', `已按原始明文格式导出存档：${outName}`);
+      } catch (err) {
+        notify('error', `导出 .sav 失败：${err instanceof Error ? err.message : String(err)}`);
+      }
+    },
+    [notify]
+  );
+
+  const performExportDat = useCallback(
+    (exportData: McdSaveData, exportFormat: SaveFormatInfo, exportFileName: string) => {
+      try {
+        const targetFormat: SaveFormatInfo =
+          exportFormat.container === 'd001-aes-256-ecb'
+            ? exportFormat
+            : {
+                ...createDefaultD001Format(exportFileName),
+                headerBytes: exportFormat.headerBytes ?? MCD1_MAGIC_HEADER,
+                key: exportFormat.key ?? MCD1_KNOWN_SAVE_KEYS[0],
+              };
+
+        const encoded = encodeSaveFile(exportData, targetFormat);
+        const outName = `${getBaseFileName(exportFileName)}_edited.dat`;
+        const buffer = encoded.buffer.slice(
+          encoded.byteOffset,
+          encoded.byteOffset + encoded.byteLength
+        ) as ArrayBuffer;
+        triggerFileDownload(buffer, outName, 'application/octet-stream');
+        dispatch({ type: 'MARK_SAVED', savedPresent: exportData });
+        notify('success', `已加密并导出存档：${outName}`);
+      } catch (err) {
+        notify('error', `导出 .dat 失败：${err instanceof Error ? err.message : String(err)}`);
+      }
+    },
+    [notify]
+  );
+
+  const requestBinaryExport = useCallback(
+    (kind: 'sav' | 'dat') => {
+      const { history: currentHistory, format: currentFormat, fileName: currentFileName } = docRef.current;
+      const currentData = currentHistory?.present;
+      if (!currentData || !currentFormat) return;
+
+      const isLossy = Boolean(currentFormat.lossyDecode);
+      const freshIssues = validateSaveData(currentData);
+      const freshErrorCount = freshIssues.filter((i) => i.severity === 'error').length;
+
+      const execute = () => {
+        if (kind === 'sav') {
+          performExportSav(currentData, currentFormat, currentFileName);
+        } else {
+          performExportDat(currentData, currentFormat, currentFileName);
+        }
+      };
+
+      if (isLossy || freshErrorCount > 0) {
+        const warnings: string[] = [];
+        if (isLossy) {
+          const reason = currentFormat.lossyDecodeReason?.trim();
+          warnings.push(
+            reason
+              ? `${/[。！？.!?]$/.test(reason) ? reason : `${reason}。`}导出 .${kind} 前请确保已备份原始文件。`
+              : `解码此存档时检测到无效字节，导出 .${kind} 可能会将其永久替换为 U+FFFD 替换字符，请确保已备份原始文件。`
+          );
+        }
+        if (freshErrorCount > 0) {
+          warnings.push(
+            `实时校验检测到 ${freshErrorCount} 项 error 级别存档结构错误，导出后可能无法被游戏正常读取。建议先前往「原始 JSON」查看详情。`
+          );
+        }
+        setConfirmState({
+          title: kind === 'dat' ? '确认导出 .dat 存档' : '确认导出 .sav 存档',
+          message: `${warnings.join(' ')} 是否仍要继续导出？`,
+          confirmLabel: `仍要导出 .${kind}`,
+          danger: true,
+          onConfirm: () => {
+            setConfirmState(null);
+            execute();
+          },
+        });
+        return;
+      }
+
+      execute();
+    },
+    [performExportSav, performExportDat]
+  );
 
   const handleExportSav = useCallback(() => {
-    if (!data || !format) return;
-    try {
-      const encoded = encodeSaveFile(data, format);
-      const outName = `${getBaseFileName(fileName)}_edited.sav`;
-      const buffer = encoded.buffer.slice(
-        encoded.byteOffset,
-        encoded.byteOffset + encoded.byteLength
-      ) as ArrayBuffer;
-      triggerFileDownload(buffer, outName, 'application/octet-stream');
-      setIsDirty(false);
-      notify('success', `已按原始明文格式导出存档：${outName}`);
-    } catch (err) {
-      notify('error', `导出 .sav 失败：${err instanceof Error ? err.message : String(err)}`);
-    }
-  }, [data, format, fileName, notify]);
+    requestBinaryExport('sav');
+  }, [requestBinaryExport]);
 
   const handleExportDat = useCallback(() => {
-    if (!data || !format) return;
-    try {
-      const targetFormat: SaveFormatInfo =
-        format.container === 'd001-aes-256-ecb'
-          ? format
-          : {
-              ...createDefaultD001Format(fileName),
-              headerBytes: format.headerBytes ?? MCD1_MAGIC_HEADER,
-              key: format.key ?? MCD1_KNOWN_SAVE_KEYS[0],
-            };
+    requestBinaryExport('dat');
+  }, [requestBinaryExport]);
 
-      const encoded = encodeSaveFile(data, targetFormat);
-      const outName = `${getBaseFileName(fileName)}_edited.dat`;
-      const buffer = encoded.buffer.slice(
-        encoded.byteOffset,
-        encoded.byteOffset + encoded.byteLength
-      ) as ArrayBuffer;
-      triggerFileDownload(buffer, outName, 'application/octet-stream');
-      setIsDirty(false);
-      notify('success', `已加密并导出存档：${outName}`);
-    } catch (err) {
-      notify('error', `导出 .dat 失败：${err instanceof Error ? err.message : String(err)}`);
-    }
-  }, [data, format, fileName, notify]);
+  // Tab keyboard navigation (roving tabindex + ArrowLeft / ArrowRight / Home / End)
+  const handleTabKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLButtonElement>, currentTab: WorkspaceTab) => {
+      const currentIndex = WORKSPACE_TABS.indexOf(currentTab);
+      let nextIndex: number | null = null;
+      if (e.key === 'ArrowRight') {
+        nextIndex = (currentIndex + 1) % WORKSPACE_TABS.length;
+      } else if (e.key === 'ArrowLeft') {
+        nextIndex = (currentIndex - 1 + WORKSPACE_TABS.length) % WORKSPACE_TABS.length;
+      } else if (e.key === 'Home') {
+        nextIndex = 0;
+      } else if (e.key === 'End') {
+        nextIndex = WORKSPACE_TABS.length - 1;
+      }
+      if (nextIndex === null) return;
+      e.preventDefault();
+      const nextTab = WORKSPACE_TABS[nextIndex];
+      setActiveTab(nextTab);
+      tabRefs.current[nextTab]?.focus();
+    },
+    []
+  );
 
   // Inventory actions
+  const handleSelectItem = useCallback((index: number | null) => {
+    dispatch({ type: 'SELECT_ITEM', index });
+  }, []);
+
   const handleAddItemFromCatalog = useCallback(
     (id: string, rarity?: ItemRarity, category?: ItemCategory) => {
-      if (!data) return;
-      const defaultEnchants: McdEnchantment[] =
-        category === 'artifact'
-          ? []
-          : category === 'ranged'
-            ? [
-                { id: 'Multishot', level: 0, investedPoints: 0 },
-                { id: 'ChainReaction', level: 0, investedPoints: 0 },
-                { id: 'TempoTheft', level: 0, investedPoints: 0 },
-              ]
-            : category === 'armor'
-              ? [
-                  { id: 'Cooldown', level: 0, investedPoints: 0 },
-                  { id: 'PotionFortification', level: 0, investedPoints: 0 },
-                  { id: 'Chilling', level: 0, investedPoints: 0 },
-                ]
-              : [
-                  { id: 'CriticalHit', level: 0, investedPoints: 0 },
-                  { id: 'Leeching', level: 0, investedPoints: 0 },
-                  { id: 'Sharpness', level: 0, investedPoints: 0 },
-                ];
+      if (!docRef.current.history) return;
+      const defaultEnchants: McdEnchantment[] = DEFAULT_ENCHANTMENTS_BY_CATEGORY[
+        category ?? 'melee'
+      ].map((enchId) => ({
+        id: enchId,
+        level: 0,
+        investedPoints: 0,
+      }));
 
       const newItem = createDefaultItem({
         type: id,
@@ -340,18 +590,18 @@ export function App() {
         enchantments: defaultEnchants,
       });
 
-      const nextIndex = Array.isArray(data.items) ? data.items.length : 0;
-      commit((prev) => addItem(prev, newItem));
-      setSelectedItemIndex(nextIndex);
+      dispatch({ type: 'ADD_ITEM', item: newItem });
       notify('success', `已新增物品：${id}`);
     },
-    [data, commit, notify]
+    [notify]
   );
 
   const handleDeleteItem = useCallback(
     (index: number) => {
-      if (!data || !Array.isArray(data.items)) return;
-      const target = data.items[index];
+      const currentData = docRef.current.history?.present;
+      if (!currentData || !Array.isArray(currentData.items)) return;
+      if (index < 0 || index >= currentData.items.length) return;
+      const target = currentData.items[index];
       setConfirmState({
         title: '删除装备',
         message: `确定从背包删除「${target?.type ?? `#${index}`}」吗？（删除后仍可点击撤销恢复）`,
@@ -359,26 +609,23 @@ export function App() {
         danger: true,
         onConfirm: () => {
           setConfirmState(null);
-          commit((prev) => deleteItem(prev, index));
-          setSelectedItemIndex((cur) => {
-            if (cur === null) return null;
-            if (cur === index) return null;
-            return cur > index ? cur - 1 : cur;
-          });
+          dispatch({ type: 'DELETE_ITEM', index });
           notify('info', '已删除物品（可撤销）');
         },
       });
     },
-    [data, commit, notify]
+    [notify]
   );
 
   const handleDuplicateItem = useCallback(
     (index: number) => {
-      commit((prev) => duplicateItem(prev, index));
-      setSelectedItemIndex(index + 1);
+      const currentData = docRef.current.history?.present;
+      if (!currentData || !Array.isArray(currentData.items)) return;
+      if (index < 0 || index >= currentData.items.length) return;
+      dispatch({ type: 'DUPLICATE_ITEM', index });
       notify('success', '已复制物品');
     },
-    [commit, notify]
+    [notify]
   );
 
   const handleReplaceItemRaw = useCallback(
@@ -407,7 +654,7 @@ export function App() {
 
   const handleMaxEnchants = useCallback(
     (equippedOnly: boolean) => {
-      if (!data) return;
+      if (!docRef.current.history?.present) return;
       const scope = equippedOnly ? '已装备物品' : '全部背包物品';
       setConfirmState({
         title: '批量附魔升至 3 级',
@@ -433,7 +680,7 @@ export function App() {
         },
       });
     },
-    [data, commit, isPowerfulFn, notify]
+    [commit, isPowerfulFn, notify]
   );
 
   const handleUnlockAllMissions = useCallback(
@@ -455,6 +702,119 @@ export function App() {
       });
     },
     [commit, notify]
+  );
+
+  // Stable tab callbacks
+  const handleSetCurrency = useCallback(
+    (type: string, val: number) => commit((p) => setCurrency(p, type, val)),
+    [commit]
+  );
+  const handleAddCurrency = useCallback(
+    (type: string, delta: number) => commit((p) => addCurrency(p, type, delta)),
+    [commit]
+  );
+  const handleSetLevel = useCallback(
+    (lv: number) => commit((p) => setLevel(p, lv)),
+    [commit]
+  );
+  const handleSetXp = useCallback(
+    (xp: number) => commit((p) => setXp(p, xp)),
+    [commit]
+  );
+  const handleSetPlayerName = useCallback(
+    (name: string) => commit((p) => setPlayerName(p, name)),
+    [commit]
+  );
+  const handleSetUnlockedDifficulty = useCallback(
+    (d: McdDifficulty) => commit((p) => setUnlockedDifficulty(p, d)),
+    [commit]
+  );
+  const handleSetSelectedDifficulty = useCallback(
+    (d: McdDifficulty, threat?: number) => commit((p) => setDifficulty(p, d, threat)),
+    [commit]
+  );
+  const handleSetUnlockedThreat = useCallback(
+    (t: number) => commit((p) => setUnlockedThreatLevel(p, t)),
+    [commit]
+  );
+  const handleInspectEquippedSlot = useCallback((_slot: McdEquipmentSlot, idx: number) => {
+    dispatch({ type: 'SELECT_ITEM', index: idx });
+    setActiveTab('inventory');
+  }, []);
+
+  const handleUpdateItem = useCallback(
+    (idx: number, patch: Partial<McdItem>) => commit((p) => updateItem(p, idx, patch)),
+    [commit]
+  );
+  const handleEquip = useCallback(
+    (idx: number, slot: McdEquipmentSlot) => commit((p) => equipItem(p, idx, slot)),
+    [commit]
+  );
+  const handleUnequip = useCallback(
+    (idx: number) => commit((p) => unequipItem(p, idx)),
+    [commit]
+  );
+  const handleUpdateEnchantSlot = useCallback(
+    (idx: number, eIdx: number, patch: Partial<McdEnchantment>) =>
+      commit((p) => updateEnchantmentSlot(p, idx, eIdx, patch)),
+    [commit]
+  );
+  const handleAddEnchantChunk = useCallback(
+    (idx: number, defaultIds?: readonly string[]) =>
+      commit((p) => addEnchantmentChunk(p, idx, defaultIds)),
+    [commit]
+  );
+  const handleRemoveEnchantChunk = useCallback(
+    (idx: number, cIdx: number) => commit((p) => removeEnchantmentChunk(p, idx, cIdx)),
+    [commit]
+  );
+  const handleSetGilded = useCallback(
+    (idx: number, eId: string, lv: number) =>
+      commit((p) =>
+        setGildedEnchantment(p, idx, eId, lv, {
+          syncInvestedPoints: true,
+          isPowerfulFn,
+        })
+      ),
+    [commit, isPowerfulFn]
+  );
+  const handleRemoveGilded = useCallback(
+    (idx: number) =>
+      commit((p) =>
+        removeGildedEnchantment(p, idx, {
+          syncInvestedPoints: true,
+          isPowerfulFn,
+        })
+      ),
+    [commit, isPowerfulFn]
+  );
+
+  const handleSetMission = useCallback(
+    (id: string, entry: McdProgressEntry | null) =>
+      commit((p) => setMissionCompletion(p, id, entry)),
+    [commit]
+  );
+
+  const handleAddCosmetic = useCallback(
+    (id: string) => commit((p) => addCosmetic(p, id)),
+    [commit]
+  );
+  const handleRemoveCosmetic = useCallback(
+    (id: string) => commit((p) => removeCosmetic(p, id)),
+    [commit]
+  );
+  const handleSelectEquippedCosmetic = useCallback(
+    (slot: 'skin' | 'cape' | 'pet', id: string) => commit((p) => setSelectedCosmetic(p, slot, id)),
+    [commit]
+  );
+  const handleReplaceCosmeticsRaw = useCallback(
+    (next: Array<McdCosmeticEntry | string>) => commit((p) => ({ ...p, cosmetics: next })),
+    [commit]
+  );
+
+  const handleApplyJson = useCallback(
+    (parsed: McdSaveData) => commit(() => syncTotalGearPower(parsed)),
+    [commit]
   );
 
   const isEncrypted = format?.container === 'd001-aes-256-ecb';
@@ -480,7 +840,7 @@ export function App() {
         }}
       />
 
-      {!data || !format ? (
+      {!data || !history || !format ? (
         <LandingView
           onFileSelected={(file) => void handleFileSelected(file)}
           onLoadSample={handleLoadSample}
@@ -496,8 +856,8 @@ export function App() {
             isEncrypted={Boolean(isEncrypted)}
             isPlainSav={isPlainSav}
             isDirty={isDirty}
-            canUndo={canUndo(history!)}
-            canRedo={canRedo(history!)}
+            canUndo={canUndo(history)}
+            canRedo={canRedo(history)}
             onUndo={handleUndo}
             onRedo={handleRedo}
             onOpenNew={handleOpenNew}
@@ -507,20 +867,41 @@ export function App() {
           />
 
           <nav className="tabs-bar" aria-label="编辑器功能模块">
-            <div className="tabs-inner">
+            <div
+              className="tabs-inner"
+              role="tablist"
+              aria-orientation="horizontal"
+              aria-label="工作区标签页"
+            >
               <button
+                ref={(el) => {
+                  tabRefs.current.overview = el;
+                }}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'overview'}
+                aria-controls="panel-overview"
+                tabIndex={activeTab === 'overview' ? 0 : -1}
                 className={`tab-btn${activeTab === 'overview' ? ' active' : ''}`}
                 onClick={() => setActiveTab('overview')}
+                onKeyDown={(e) => handleTabKeyDown(e, 'overview')}
                 id="tab-overview"
               >
                 <ShieldIcon size={16} />
                 <span>角色概览</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.inventory = el;
+                }}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'inventory'}
+                aria-controls="panel-inventory"
+                tabIndex={activeTab === 'inventory' ? 0 : -1}
                 className={`tab-btn${activeTab === 'inventory' ? ' active' : ''}`}
                 onClick={() => setActiveTab('inventory')}
+                onKeyDown={(e) => handleTabKeyDown(e, 'inventory')}
                 id="tab-inventory"
               >
                 <BackpackIcon size={16} />
@@ -528,9 +909,17 @@ export function App() {
                 <span className="tab-count">{itemCount}</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.missions = el;
+                }}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'missions'}
+                aria-controls="panel-missions"
+                tabIndex={activeTab === 'missions' ? 0 : -1}
                 className={`tab-btn${activeTab === 'missions' ? ' active' : ''}`}
                 onClick={() => setActiveTab('missions')}
+                onKeyDown={(e) => handleTabKeyDown(e, 'missions')}
                 id="tab-missions"
               >
                 <MapIcon size={16} />
@@ -538,9 +927,17 @@ export function App() {
                 <span className="tab-count">{missionCount}</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.cosmetics = el;
+                }}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'cosmetics'}
+                aria-controls="panel-cosmetics"
+                tabIndex={activeTab === 'cosmetics' ? 0 : -1}
                 className={`tab-btn${activeTab === 'cosmetics' ? ' active' : ''}`}
                 onClick={() => setActiveTab('cosmetics')}
+                onKeyDown={(e) => handleTabKeyDown(e, 'cosmetics')}
                 id="tab-cosmetics"
               >
                 <CosmeticsIcon size={16} />
@@ -548,9 +945,17 @@ export function App() {
                 <span className="tab-count">{cosmeticCount}</span>
               </button>
               <button
+                ref={(el) => {
+                  tabRefs.current.json = el;
+                }}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'json'}
+                aria-controls="panel-json"
+                tabIndex={activeTab === 'json' ? 0 : -1}
                 className={`tab-btn${activeTab === 'json' ? ' active' : ''}`}
                 onClick={() => setActiveTab('json')}
+                onKeyDown={(e) => handleTabKeyDown(e, 'json')}
                 id="tab-json"
               >
                 <CodeIcon size={16} />
@@ -559,7 +964,7 @@ export function App() {
                   <span
                     className="tab-count"
                     style={{
-                      color: errorCount > 0 ? '#f4a09d' : '#f6c445',
+                      color: errorCount > 0 ? 'var(--danger-bright)' : 'var(--gold-bright)',
                       borderColor: errorCount > 0 ? 'var(--danger-border)' : 'var(--gold-border)',
                     }}
                   >
@@ -571,6 +976,20 @@ export function App() {
           </nav>
 
           <main className="workspace-main">
+            {format.lossyDecode && (
+              <div className="validation-bar is-error" role="alert" style={{ flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                  <WarningIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    <strong>有损解码警告：</strong>
+                    {format.lossyDecodeReason?.trim()
+                      ? `${/[。！？.!?]$/.test(format.lossyDecodeReason.trim()) ? format.lossyDecodeReason.trim() : `${format.lossyDecodeReason.trim()}。`}请务必保留原始存档备份。`
+                      : '解码此存档时检测到无效字节，导出 .dat 或 .sav 可能会将其永久替换为 U+FFFD 替换字符，请务必保留原始存档备份。'}
+                  </span>
+                </div>
+              </div>
+            )}
+
             {activeTab !== 'json' && errorCount > 0 && (
               <div className="validation-bar is-error" role="alert">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -583,98 +1002,77 @@ export function App() {
               </div>
             )}
 
-            {activeTab === 'overview' && (
-              <OverviewTab
-                data={data}
-                onSetCurrency={(type, val) => commit((p) => setCurrency(p, type, val))}
-                onAddCurrency={(type, delta) => commit((p) => addCurrency(p, type, delta))}
-                onSetLevel={(lv) => commit((p) => setLevel(p, lv))}
-                onSetXp={(xp) => commit((p) => setXp(p, xp))}
-                onSetPlayerName={(name) => commit((p) => setPlayerName(p, name))}
-                onSetUnlockedDifficulty={(d) => commit((p) => setUnlockedDifficulty(p, d))}
-                onSetSelectedDifficulty={(d, threat) => commit((p) => setDifficulty(p, d, threat))}
-                onSetUnlockedThreat={(t) => commit((p) => setUnlockedThreatLevel(p, t))}
-                onInspectEquippedSlot={(_slot: McdEquipmentSlot, idx: number) => {
-                  setSelectedItemIndex(idx);
-                  setActiveTab('inventory');
-                }}
-                onRequestBatchUpgrade={handleBatchUpgrade}
-                onRequestMaxEnchants={handleMaxEnchants}
-              />
-            )}
+            <div
+              role="tabpanel"
+              id={`panel-${activeTab}`}
+              aria-labelledby={`tab-${activeTab}`}
+            >
+              {activeTab === 'overview' && (
+                <OverviewTab
+                  data={data}
+                  onSetCurrency={handleSetCurrency}
+                  onAddCurrency={handleAddCurrency}
+                  onSetLevel={handleSetLevel}
+                  onSetXp={handleSetXp}
+                  onSetPlayerName={handleSetPlayerName}
+                  onSetUnlockedDifficulty={handleSetUnlockedDifficulty}
+                  onSetSelectedDifficulty={handleSetSelectedDifficulty}
+                  onSetUnlockedThreat={handleSetUnlockedThreat}
+                  onInspectEquippedSlot={handleInspectEquippedSlot}
+                  onRequestBatchUpgrade={handleBatchUpgrade}
+                  onRequestMaxEnchants={handleMaxEnchants}
+                />
+              )}
 
-            {activeTab === 'inventory' && (
-              <InventoryTab
-                data={data}
-                selectedIndex={selectedItemIndex}
-                onSelectIndex={setSelectedItemIndex}
-                onAddItemFromCatalog={handleAddItemFromCatalog}
-                onUpdateItem={(idx, patch) => commit((p) => updateItem(p, idx, patch))}
-                onReplaceItemRaw={handleReplaceItemRaw}
-                onEquip={(idx, slot) => commit((p) => equipItem(p, idx, slot))}
-                onUnequip={(idx) => commit((p) => unequipItem(p, idx))}
-                onDuplicate={handleDuplicateItem}
-                onDelete={handleDeleteItem}
-                onUpdateEnchantSlot={(idx, eIdx, patch) =>
-                  commit((p) => updateEnchantmentSlot(p, idx, eIdx, patch))
-                }
-                onAddEnchantChunk={(idx, defaults) =>
-                  commit((p) => addEnchantmentChunk(p, idx, defaults))
-                }
-                onRemoveEnchantChunk={(idx, cIdx) =>
-                  commit((p) => removeEnchantmentChunk(p, idx, cIdx))
-                }
-                onSetGilded={(idx, eId, lv) =>
-                  commit((p) =>
-                    setGildedEnchantment(p, idx, eId, lv, {
-                      syncInvestedPoints: true,
-                      isPowerfulFn,
-                    })
-                  )
-                }
-                onRemoveGilded={(idx) =>
-                  commit((p) =>
-                    removeGildedEnchantment(p, idx, {
-                      syncInvestedPoints: true,
-                      isPowerfulFn,
-                    })
-                  )
-                }
-                onNotify={notify}
-              />
-            )}
+              {activeTab === 'inventory' && (
+                <InventoryTab
+                  data={data}
+                  selectedIndex={selectedItemIndex}
+                  onSelectIndex={handleSelectItem}
+                  onAddItemFromCatalog={handleAddItemFromCatalog}
+                  onUpdateItem={handleUpdateItem}
+                  onReplaceItemRaw={handleReplaceItemRaw}
+                  onEquip={handleEquip}
+                  onUnequip={handleUnequip}
+                  onDuplicate={handleDuplicateItem}
+                  onDelete={handleDeleteItem}
+                  onUpdateEnchantSlot={handleUpdateEnchantSlot}
+                  onAddEnchantChunk={handleAddEnchantChunk}
+                  onRemoveEnchantChunk={handleRemoveEnchantChunk}
+                  onSetGilded={handleSetGilded}
+                  onRemoveGilded={handleRemoveGilded}
+                  onNotify={notify}
+                />
+              )}
 
-            {activeTab === 'missions' && (
-              <MissionsTab
-                data={data}
-                onSetMission={(id, entry: McdProgressEntry | null) =>
-                  commit((p) => setMissionCompletion(p, id, entry))
-                }
-                onRequestUnlockAll={handleUnlockAllMissions}
-              />
-            )}
+              {activeTab === 'missions' && (
+                <MissionsTab
+                  data={data}
+                  onSetMission={handleSetMission}
+                  onRequestUnlockAll={handleUnlockAllMissions}
+                />
+              )}
 
-            {activeTab === 'cosmetics' && (
-              <CosmeticsTab
-                data={data}
-                onAddCosmetic={(id) => commit((p) => addCosmetic(p, id))}
-                onRemoveCosmetic={(id) => commit((p) => removeCosmetic(p, id))}
-                onSelectEquippedCosmetic={(slot, id) => commit((p) => setSelectedCosmetic(p, slot, id))}
-                onReplaceCosmeticsRaw={(next: Array<McdCosmeticEntry | string>) =>
-                  commit((p) => ({ ...p, cosmetics: next }))
-                }
-              />
-            )}
+              {activeTab === 'cosmetics' && (
+                <CosmeticsTab
+                  data={data}
+                  onAddCosmetic={handleAddCosmetic}
+                  onRemoveCosmetic={handleRemoveCosmetic}
+                  onSelectEquippedCosmetic={handleSelectEquippedCosmetic}
+                  onReplaceCosmeticsRaw={handleReplaceCosmeticsRaw}
+                />
+              )}
 
-            {activeTab === 'json' && (
-              <RawJsonTab
-                data={data}
-                issues={issues}
-                onApplyJson={(parsed) => commit(() => syncTotalGearPower(parsed))}
-                onDownloadJson={handleExportJson}
-                onNotify={notify}
-              />
-            )}
+              {activeTab === 'json' && (
+                <RawJsonTab
+                  data={data}
+                  issues={issues}
+                  onApplyJson={handleApplyJson}
+                  onDownloadJson={handleExportJson}
+                  onNotify={notify}
+                />
+              )}
+            </div>
           </main>
         </>
       )}

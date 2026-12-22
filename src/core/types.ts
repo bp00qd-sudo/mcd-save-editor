@@ -75,6 +75,10 @@ export interface SaveFormatInfo {
   trailingRawSuffix?: string;
   /** Whether the save had a console duplicate suffix stripped during parsing. */
   hadConsoleTrailingData?: boolean;
+  /** Whether text decoding fell back from strict UTF decoding to replacement characters (U+FFFD). */
+  lossyDecode?: boolean;
+  /** Short human-readable reason explaining why lossy decoding occurred. */
+  lossyDecodeReason?: string;
   /** Original JSON key order / formatting notes for debugging or UI badge display. */
   formatLabel: string;
 }

@@ -83,11 +83,11 @@ function makeSampleSave(): McdSaveData {
           { id: 'Sharpness', level: 3, investedPoints: 3 },
           { id: 'CriticalHit', level: 0 },
           { id: 'Leeching', level: 0 },
-          { id: 'VoidstrikeMelee', level: 2, investedPoints: 3 },
+          { id: 'VoidTouchedMelee', level: 2, investedPoints: 3 },
           { id: 'Unchanting', level: 0 },
           { id: 'GuardingStrike', level: 0 },
         ],
-        netheriteEnchant: { id: 'RadiantShot', level: 3, customTag: 'keep-me' },
+        netheriteEnchant: { id: 'RadianceMelee', level: 3, customTag: 'keep-me' },
         gifted: false,
         customItemField: { nested: [1, 2, 3] },
       },
@@ -338,8 +338,8 @@ test('Operations are strictly immutable and behave accurately', () => {
   const s12 = removeEnchantmentChunk(s11, 0, 2);
   assert.equal(s12.items?.[0].enchantments?.length, 6);
 
-  const s13 = setGildedEnchantment(s12, 1, 'Cooldown', 3);
-  assert.deepEqual(s13.items?.[1].netheriteEnchant, { id: 'Cooldown', level: 3 });
+  const s13 = setGildedEnchantment(s12, 1, 'CooldownShot', 3);
+  assert.deepEqual(s13.items?.[1].netheriteEnchant, { id: 'CooldownShot', level: 3 });
   const s14 = removeGildedEnchantment(s13, 1);
   assert.equal(s14.items?.[1].netheriteEnchant, undefined);
 

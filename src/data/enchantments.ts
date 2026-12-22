@@ -1,4 +1,4 @@
-import type { CatalogEnchantment } from './types';
+import type { CatalogEnchantment, ItemCategory } from './types.ts';
 
 /**
  * Comprehensive Minecraft Dungeons 1 (我的世界：地下城) enchantment catalog.
@@ -161,3 +161,16 @@ export const ENCHANTMENTS: CatalogEnchantment[] = [
   { id: 'Shielding', nameZh: '屏蔽护盾（未实装）', nameEn: 'Shielding', tier: 'Common', slots: ['armor'], maxLevel: 3, unobtainable: true, descZh: '减少自身与附近队友受到的5/10/14%伤害' },
   { id: 'Unset', nameZh: '未设置', nameEn: 'Unset', tier: 'Common', slots: ['melee', 'ranged', 'armor'], maxLevel: 3, unobtainable: true, descZh: '空槽位 / 占位附魔 ID' },
 ];
+
+/**
+ * Default enchantment IDs assigned when creating a new item by category.
+ * Uses canonical exact internal IDs matching `ENCHANTMENTS` (e.g. `MultiShot`
+ * for Multishot, `Celerity` for Cool Down).
+ */
+export const DEFAULT_ENCHANTMENTS_BY_CATEGORY: Record<ItemCategory, readonly string[]> = {
+  melee: ['CriticalHit', 'Leeching', 'Sharpness'],
+  ranged: ['MultiShot', 'ChainReaction', 'TempoTheft'],
+  armor: ['Celerity', 'PotionFortification', 'Chilling'],
+  artifact: [],
+};
+
