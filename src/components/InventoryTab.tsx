@@ -17,9 +17,9 @@ import {
   ShieldIcon,
   BackpackIcon,
 } from '../icons/Icons';
+import { ItemSprite } from './Sprites';
 import {
   CATEGORY_LABELS,
-  CategoryIcon,
   RARITY_LABELS,
   SLOT_LABELS,
   normalizeRarity,
@@ -201,7 +201,7 @@ export function InventoryTab({
             <span>已装备栏位</span>
           </span>
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            点击快速选中并编辑
+            点击快速选中并编辑详情
           </span>
         </div>
         <div className="mini-loadout-grid">
@@ -227,21 +227,22 @@ export function InventoryTab({
               <button
                 key={slot}
                 type="button"
-                className={`mini-slot rarity-${rarity}`}
-                style={isSelected ? { borderColor: 'var(--emerald)', background: '#232a27' } : undefined}
+                className={`mini-slot rarity-${rarity}${isSelected ? ' is-selected' : ''}`}
                 onClick={() => onSelectIndex(entry.index)}
               >
                 <div className="mini-slot-label">
                   <span>{SLOT_LABELS[slot] ?? slot}</span>
-                  <span className="mono tabular" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                  <span className="mono tabular" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
                     {powerFromFloat(entry.item.power)}
                   </span>
+                </div>
+                <div className="mini-slot-sprite">
+                  <ItemSprite id={entry.item.type} category={meta?.category} size={52} eager />
                 </div>
                 <div className="mini-slot-name" title={`${label.nameZh} (${entry.item.type})`}>
                   {label.nameZh}
                 </div>
                 <div className="mini-slot-meta">
-                  <CategoryIcon category={meta?.category} size={12} />
                   <span>{RARITY_LABELS[rarity]}</span>
                   {(entry.item.gilded || entry.item.netheriteEnchant) && (
                     <GildedIcon size={11} style={{ color: 'var(--gold-bright)' }} />
@@ -373,14 +374,22 @@ export function InventoryTab({
                   <button
                     key={entry.index}
                     type="button"
-                    className={`item-card rarity-${entry.rarity}${isSelected ? ' selected' : ''}`}
+                    className={`item-card rarity-${entry.rarity}${entry.isGilded ? ' is-gilded' : ''}${
+                      isSelected ? ' selected' : ''
+                    }`}
                     onClick={() => onSelectIndex(entry.index)}
                   >
-                    <div className="item-card-top">
-                      <div className={`item-icon-frame rarity-${entry.rarity}`}>
-                        <CategoryIcon category={entry.category} size={18} />
-                      </div>
-                      <span className="item-power-pill">{entry.powerLevel}</span>
+                    <div className={`item-card-stage rarity-${entry.rarity}`}>
+                      {entry.isGilded && (
+                        <span className="item-gilded-ribbon" title="镀金装备">
+                          <GildedIcon size={10} /> 镀金
+                        </span>
+                      )}
+                      <span className="item-power-crest">{entry.powerLevel}</span>
+                      {entry.item.equipmentSlot && (
+                        <span className="item-equipped-dot">已装备</span>
+                      )}
+                      <ItemSprite id={entry.item.type} category={entry.category} size={74} />
                     </div>
 
                     <div style={{ minWidth: 0 }}>
@@ -396,14 +405,6 @@ export function InventoryTab({
                       <span className={rarityBadgeClass(entry.rarity)} style={{ fontSize: 10, padding: '0 5px' }}>
                         {RARITY_LABELS[entry.rarity]}
                       </span>
-                      {entry.item.equipmentSlot && (
-                        <span className="badge badge-emerald" style={{ fontSize: 10, padding: '0 4px' }}>
-                          已装备
-                        </span>
-                      )}
-                      {entry.isGilded && (
-                        <GildedIcon size={13} style={{ color: 'var(--gold-bright)' }} />
-                      )}
                       {entry.item.gifted && (
                         <GiftIcon size={12} style={{ color: 'var(--rare-bright)' }} />
                       )}
@@ -430,7 +431,9 @@ export function InventoryTab({
           {inspectorNode ?? (
             <div className="inspector-placeholder">
               <BackpackIcon size={32} />
-              <p style={{ fontSize: 13 }}>在左侧选择任意一件装备或点击上方出战槽位，即可编辑战力、稀有度、镀金与附魔。</p>
+              <p style={{ fontSize: 13 }}>
+                在左侧选择任意一件装备或点击上方出战槽位，即可编辑战力、稀有度、镀金与附魔。
+              </p>
             </div>
           )}
         </aside>

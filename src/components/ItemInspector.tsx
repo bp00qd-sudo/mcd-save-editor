@@ -9,7 +9,14 @@ import {
   type McdItem,
   type McdRarity,
 } from '../core';
-import { lookupEnchantment, lookupItem, resolveEnchantmentLabel, resolveItemLabel, type EnchantmentSlot, type ItemCategory } from '../data';
+import {
+  lookupEnchantment,
+  lookupItem,
+  resolveEnchantmentLabel,
+  resolveItemLabel,
+  type EnchantmentSlot,
+  type ItemCategory,
+} from '../data';
 import {
   CloseIcon,
   CopyIcon,
@@ -21,8 +28,8 @@ import {
   SparklesIcon,
   CheckIcon,
 } from '../icons/Icons';
+import { EnchantSprite, ItemSprite } from './Sprites';
 import {
-  CategoryIcon,
   RARITY_LABELS,
   inferSlotOptionsForCategory,
   normalizeRarity,
@@ -55,6 +62,8 @@ const DEFAULT_ENCHANTS_BY_CATEGORY: Record<string, string[]> = {
   ranged: ['Multishot', 'ChainReaction', 'TempoTheft'],
   armor: ['Cooldown', 'PotionFortification', 'Chilling'],
 };
+
+const ROMAN_NUMERALS = ['', 'I', 'II', 'III'] as const;
 
 export function ItemInspector({
   item,
@@ -94,7 +103,8 @@ export function ItemInspector({
   const displayPower = powerFromFloat(item.power);
   const slotOptions = inferSlotOptionsForCategory(category);
   const isGilded = Boolean(item.gilded || item.netheriteEnchant);
-  const gildedEnchant = item.netheriteEnchant && typeof item.netheriteEnchant === 'object' ? item.netheriteEnchant : null;
+  const gildedEnchant =
+    item.netheriteEnchant && typeof item.netheriteEnchant === 'object' ? item.netheriteEnchant : null;
   const gildedMeta = gildedEnchant ? lookupEnchantment(gildedEnchant.id) : undefined;
   const gildedLabel = gildedEnchant ? resolveEnchantmentLabel(gildedEnchant.id) : null;
 
@@ -106,7 +116,12 @@ export function ItemInspector({
   const investedTotal = enchantList.reduce((sum, e) => {
     if (!e || e.level <= 0) return sum;
     const isPow = lookupEnchantment(e.id)?.tier === 'Powerful';
-    return sum + (typeof e.investedPoints === 'number' ? e.investedPoints : enchantmentPointCost(e.level, isPow, gildedEnchant !== null));
+    return (
+      sum +
+      (typeof e.investedPoints === 'number'
+        ? e.investedPoints
+        : enchantmentPointCost(e.level, isPow, gildedEnchant !== null))
+    );
   }, 0);
 
   const handleApplyRawItem = () => {
@@ -135,38 +150,45 @@ export function ItemInspector({
 
   return (
     <div className="inspector-content">
-      <div className={`inspector-head rarity-${rarity}`}>
-        <div className="inspector-title-wrap">
-          <div className={`item-icon-frame rarity-${rarity}`} style={{ width: 42, height: 42 }}>
-            <CategoryIcon category={category} size={22} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div className="inspector-name">{label.nameZh}</div>
-            <div className="inspector-subtitle">
-              {label.matched ? `${label.nameEn} · ` : ''}
-              <span className="mono">{item.type}</span>
-            </div>
-            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
-              <span className={rarityBadgeClass(rarity)}>{RARITY_LABELS[rarity]}</span>
-              <span className="badge mono tabular">战力 {displayPower}</span>
-              {isGilded && (
-                <span className="badge badge-gold">
-                  <GildedIcon size={11} /> 镀金
-                </span>
-              )}
-              {item.gifted && (
-                <span className="badge badge-rare">
-                  <GiftIcon size={11} /> 礼物
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+      {/* Dramatic Floating Sprite Showcase Header */}
+      <div className={`inspector-showcase rarity-${rarity}`}>
         {showCloseButton && onClose && (
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="关闭详情面板">
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon inspector-close-btn"
+            onClick={onClose}
+            aria-label="关闭详情面板"
+          >
             <CloseIcon size={18} />
           </button>
         )}
+
+        <div className="inspector-pedestal">
+          <ItemSprite id={item.type} category={category} size={98} eager />
+        </div>
+
+        <div>
+          <div className="inspector-name">{label.nameZh}</div>
+          <div className="inspector-subtitle">
+            {label.matched ? `${label.nameEn} · ` : ''}
+            <span className="mono">{item.type}</span>
+          </div>
+        </div>
+
+        <div className="inspector-meta-row">
+          <span className={rarityBadgeClass(rarity)}>{RARITY_LABELS[rarity]}</span>
+          <span className="badge mono tabular">战力 {displayPower}</span>
+          {isGilded && (
+            <span className="badge badge-gold">
+              <GildedIcon size={11} /> 镀金
+            </span>
+          )}
+          {item.gifted && (
+            <span className="badge badge-rare">
+              <GiftIcon size={11} /> 礼物
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="inspector-body">
@@ -192,7 +214,7 @@ export function ItemInspector({
           />
         </div>
 
-        {/* Power Level Slider + Exact Float */}
+        {/* Power Level Slider + Exact Float (widened so 15-digit UE4 floats don't clip) */}
         <div className="inspector-section">
           <div className="inspector-label">
             <span>装备战力等级</span>
@@ -216,7 +238,7 @@ export function ItemInspector({
             <input
               type="number"
               className="input tabular"
-              style={{ textAlign: 'right' }}
+              style={{ textAlign: 'right', fontWeight: 700 }}
               min={1}
               max={999}
               value={displayPower}
@@ -244,7 +266,7 @@ export function ItemInspector({
               type="number"
               step="0.01"
               className="input mono tabular"
-              style={{ width: 92, padding: '3px 6px', fontSize: 11, marginLeft: 'auto' }}
+              style={{ width: 168, maxWidth: '100%', padding: '3px 7px', fontSize: 11, marginLeft: 'auto' }}
               value={item.power}
               onChange={(e) => {
                 const f = parseFloat(e.target.value);
@@ -363,20 +385,34 @@ export function ItemInspector({
                     onClick={() => setEnchantPickerTarget({ mode: 'gilded' })}
                     title={gildedMeta?.descZh ?? '点击更换镀金附魔'}
                   >
-                    <span className="enchant-pick-name">
-                      <span>{gildedLabel?.nameZh ?? gildedEnchant.id}</span>
-                      {gildedMeta && (
-                        <span
-                          className={gildedMeta.tier === 'Powerful' ? 'badge badge-gold' : 'badge badge-common'}
-                          style={{ fontSize: 9, padding: '0 4px' }}
-                        >
-                          {gildedMeta.tier === 'Powerful' ? '强力' : '普通'}
+                    <div
+                      className={`enchant-diamond-socket is-invested${
+                        gildedMeta?.tier === 'Powerful' ? ' tier-powerful' : ''
+                      }`}
+                    >
+                      <EnchantSprite id={gildedEnchant.id} size={26} />
+                      {gildedEnchant.level > 0 && (
+                        <span className="enchant-tier-num">
+                          {ROMAN_NUMERALS[gildedEnchant.level] ?? gildedEnchant.level}
                         </span>
                       )}
-                    </span>
-                    <span className="enchant-pick-id">
-                      {gildedEnchant.id}（点击更换）
-                    </span>
+                    </div>
+                    <div className="enchant-pick-text">
+                      <span className="enchant-pick-name">
+                        <span>{gildedLabel?.nameZh ?? gildedEnchant.id}</span>
+                        {gildedMeta && (
+                          <span
+                            className={gildedMeta.tier === 'Powerful' ? 'badge badge-gold' : 'badge badge-common'}
+                            style={{ fontSize: 9, padding: '0 4px' }}
+                          >
+                            {gildedMeta.tier === 'Powerful' ? '强力' : '普通'}
+                          </span>
+                        )}
+                      </span>
+                      <span className="enchant-pick-id">
+                        {gildedEnchant.id}（点击更换）
+                      </span>
+                    </div>
                   </button>
                   <div className="level-btns">
                     {[1, 2, 3].map((lv) => (
@@ -469,23 +505,37 @@ export function ItemInspector({
                                 }
                                 title={eMeta?.descZh ?? '点击更换附魔'}
                               >
-                                <span className="enchant-pick-name">
-                                  <span>{eLabel.nameZh}</span>
-                                  {eMeta && (
-                                    <span
-                                      className={isPowerful ? 'badge badge-gold' : 'badge badge-common'}
-                                      style={{ fontSize: 9, padding: '0 4px' }}
-                                    >
-                                      {isPowerful ? '强力' : '普通'}
+                                <div
+                                  className={`enchant-diamond-socket${
+                                    isPowerful ? ' tier-powerful' : ''
+                                  }${invested ? ' is-invested' : ''}`}
+                                >
+                                  <EnchantSprite id={enc.id} size={26} />
+                                  {invested && (
+                                    <span className="enchant-tier-num">
+                                      {ROMAN_NUMERALS[enc.level] ?? enc.level}
                                     </span>
                                   )}
-                                </span>
-                                <span className="enchant-pick-id">
-                                  {enc.id}
-                                  {invested && typeof enc.investedPoints === 'number'
-                                    ? ` · ${enc.investedPoints} 点`
-                                    : ''}
-                                </span>
+                                </div>
+                                <div className="enchant-pick-text">
+                                  <span className="enchant-pick-name">
+                                    <span>{eLabel.nameZh}</span>
+                                    {eMeta && (
+                                      <span
+                                        className={isPowerful ? 'badge badge-gold' : 'badge badge-common'}
+                                        style={{ fontSize: 9, padding: '0 4px' }}
+                                      >
+                                        {isPowerful ? '强力' : '普通'}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="enchant-pick-id">
+                                    {enc.id}
+                                    {invested && typeof enc.investedPoints === 'number'
+                                      ? ` · ${enc.investedPoints} 点`
+                                      : ''}
+                                  </span>
+                                </div>
                               </button>
                               <div className="level-btns">
                                 {[0, 1, 2, 3].map((lv) => {
@@ -500,7 +550,11 @@ export function ItemInspector({
                                       onClick={() =>
                                         onUpdateEnchantSlot(itemIndex, globalIdx, {
                                           level: lv,
-                                          investedPoints: enchantmentPointCost(lv, isPowerful, gildedEnchant !== null),
+                                          investedPoints: enchantmentPointCost(
+                                            lv,
+                                            isPowerful,
+                                            gildedEnchant !== null
+                                          ),
                                         })
                                       }
                                       title={`设为 ${lv} 级`}
@@ -603,7 +657,11 @@ export function ItemInspector({
             const existingLevel = enchantList[enchantPickerTarget.enchantIndex]?.level ?? 0;
             onUpdateEnchantSlot(itemIndex, enchantPickerTarget.enchantIndex, {
               id: newId,
-              investedPoints: enchantmentPointCost(existingLevel, tier === 'Powerful', gildedEnchant !== null),
+              investedPoints: enchantmentPointCost(
+                existingLevel,
+                tier === 'Powerful',
+                gildedEnchant !== null
+              ),
             });
           }
         }}

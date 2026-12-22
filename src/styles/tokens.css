@@ -1,58 +1,75 @@
-/* Minecraft Dungeons — Carved Obsidian & Warm Stone Design Tokens */
+/* Minecraft Dungeons — Warm Carved Obsidian & Basalt Design Tokens */
 :root {
-  /* Backdrop & Surfaces */
-  --bg-canvas: #121417;
-  --bg-surface: #191c22;
-  --bg-panel: #1d2128;
-  --bg-elevated: #21252d;
-  --bg-elevated-hover: #282d37;
-  --bg-inset: #0e1013;
-  --bg-header: rgba(21, 24, 30, 0.94);
+  /* Backdrop & Layered Stone Surfaces */
+  --bg-canvas: #0f1115;
+  --bg-surface: #171a20;
+  --bg-panel: #1b1f26;
+  --bg-elevated: #21262f;
+  --bg-elevated-hover: #282e39;
+  --bg-inset: #0d0f13;
+  --bg-socket: #111419;
+  --bg-header: rgba(17, 20, 25, 0.94);
 
-  /* Warm Stone Bevel Borders */
-  --border-subtle: #2a2f3a;
-  --border-stone: #363c48;
-  --border-strong: #464e5e;
-  --bevel-top: rgba(255, 248, 230, 0.08);
-  --bevel-bottom: rgba(0, 0, 0, 0.58);
+  /* Carved Stone Bevel Borders & Warm Highlights */
+  --border-subtle: #282d37;
+  --border-stone: #353b48;
+  --border-strong: #4a5263;
+  --border-brass: rgba(229, 165, 10, 0.34);
+  --bevel-top: rgba(255, 245, 218, 0.1);
+  --bevel-top-soft: rgba(255, 245, 218, 0.055);
+  --bevel-bottom: rgba(0, 0, 0, 0.65);
 
   /* Text Hierarchy */
-  --text-primary: #efece6;
-  --text-secondary: #b5bcc7;
-  --text-muted: #7f8896;
-  --text-inverse: #0e1210;
+  --text-primary: #f2eee6;
+  --text-secondary: #bbc2cd;
+  --text-muted: #848e9d;
+  --text-inverse: #0c1410;
 
-  /* Game-Accurate Accents */
+  /* Game-Accurate Minecraft Dungeons Accents (ZERO purple neon!) */
   --emerald: #2ec27e;
-  --emerald-bright: #43d691;
-  --emerald-deep: #1e8e5a;
-  --emerald-soft: rgba(46, 194, 126, 0.14);
-  --emerald-border: rgba(46, 194, 126, 0.42);
+  --emerald-bright: #49dc97;
+  --emerald-deep: #1c8554;
+  --emerald-soft: rgba(46, 194, 126, 0.15);
+  --emerald-border: rgba(46, 194, 126, 0.45);
 
   --gold: #e5a50a;
-  --gold-bright: #f5b82e;
-  --gold-deep: #a67605;
-  --gold-soft: rgba(229, 165, 10, 0.14);
-  --gold-border: rgba(229, 165, 10, 0.42);
+  --gold-bright: #f7c33e;
+  --gold-deep: #9c6e03;
+  --gold-soft: rgba(229, 165, 10, 0.15);
+  --gold-border: rgba(229, 165, 10, 0.48);
 
   --unique: #d97736;
-  --unique-bright: #e88e4f;
-  --unique-soft: rgba(217, 119, 54, 0.15);
-  --unique-border: rgba(217, 119, 54, 0.48);
+  --unique-bright: #f29a59;
+  --unique-deep: #8f4716;
+  --unique-soft: rgba(217, 119, 54, 0.18);
+  --unique-border: rgba(217, 119, 54, 0.54);
+  --unique-aura: rgba(217, 119, 54, 0.28);
 
   --rare: #38b2ac;
-  --rare-bright: #51cac4;
-  --rare-soft: rgba(56, 178, 172, 0.14);
-  --rare-border: rgba(56, 178, 172, 0.46);
+  --rare-bright: #5ad4cd;
+  --rare-deep: #1f736e;
+  --rare-soft: rgba(56, 178, 172, 0.16);
+  --rare-border: rgba(56, 178, 172, 0.5);
+  --rare-aura: rgba(56, 178, 172, 0.24);
 
   --common: #9aa5b1;
-  --common-soft: rgba(154, 165, 177, 0.12);
-  --common-border: rgba(154, 165, 177, 0.35);
+  --common-bright: #c5ced8;
+  --common-soft: rgba(154, 165, 177, 0.13);
+  --common-border: rgba(154, 165, 177, 0.36);
+  --common-aura: rgba(154, 165, 177, 0.15);
 
   --danger: #d9534f;
-  --danger-bright: #e66a66;
-  --danger-soft: rgba(217, 83, 79, 0.14);
-  --danger-border: rgba(217, 83, 79, 0.45);
+  --danger-bright: #ec706c;
+  --danger-soft: rgba(217, 83, 79, 0.15);
+  --danger-border: rgba(217, 83, 79, 0.48);
+
+  /* Biome DLC Accent Tones (earthy, warm, authentic) */
+  --biome-jungle: #4f9d5a;
+  --biome-winter: #6cb3d8;
+  --biome-peaks: #c9a66b;
+  --biome-nether: #d4653d;
+  --biome-ocean: #329da8;
+  --biome-end: #9fa892;
 
   /* Typography — offline-safe CJK + Latin system stack */
   --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
@@ -61,23 +78,25 @@
   --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Monaco,
     Consolas, "Liberation Mono", monospace;
 
-  /* Shadows & Depth */
+  /* Multi-layered Carved Obsidian Shadows */
   --shadow-stone: inset 0 1px 0 var(--bevel-top), inset 0 -1px 0 var(--bevel-bottom),
-    0 2px 6px rgba(0, 0, 0, 0.28);
-  --shadow-panel: inset 0 1px 0 rgba(255, 248, 230, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.42),
-    0 8px 24px rgba(0, 0, 0, 0.36);
-  --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 248, 230, 0.04);
-  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 248, 230, 0.08);
+    0 3px 8px rgba(0, 0, 0, 0.34);
+  --shadow-panel: inset 0 1px 0 var(--bevel-top-soft), inset 0 -2px 0 rgba(0, 0, 0, 0.48),
+    0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow-socket: inset 0 3px 10px rgba(0, 0, 0, 0.62), inset 0 -1px 0 rgba(255, 245, 218, 0.04);
+  --shadow-inset: inset 0 2px 5px rgba(0, 0, 0, 0.52), 0 1px 0 rgba(255, 245, 218, 0.04);
+  --shadow-modal: 0 24px 68px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--bevel-top);
+  --shadow-sprite: 0 6px 12px rgba(0, 0, 0, 0.55);
 
-  /* Radii (crisp carved-stone aesthetic) */
+  /* Crisp Carved Radii */
   --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
 
   /* Layout */
-  --header-height: 60px;
+  --header-height: 62px;
   --max-width: 1480px;
-  --transition-fast: 120ms ease;
-  --transition-med: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --transition-fast: 130ms ease;
+  --transition-med: 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }

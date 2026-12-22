@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  EQUIPMENT_SLOTS,
   calculateHeroPower,
   getAllCurrencies,
   getCurrency,
@@ -23,15 +22,14 @@ import {
   GildedIcon,
   PlusIcon,
 } from '../icons/Icons';
+import { CurrencySprite, ItemSprite } from './Sprites';
 import {
-  CategoryIcon,
-  CurrencyIcon,
   DIFFICULTY_LABELS,
   SLOT_LABELS,
   formatNumber,
   normalizeRarity,
-  parseThreatNumber,
   rarityBadgeClass,
+  parseThreatNumber,
 } from './uiHelpers';
 
 interface OverviewTabProps {
@@ -76,6 +74,14 @@ function getDiffLabel(diff?: string): string {
   return DIFFICULTY_LABELS[diff] ?? diff;
 }
 
+function getCurrencyPlateClass(type: string): string {
+  const k = type.toLowerCase();
+  if (k.includes('emerald')) return 'currency-card currency-card-emerald';
+  if (k.includes('gold')) return 'currency-card currency-card-gold';
+  if (k.includes('eye') || k.includes('ender')) return 'currency-card currency-card-eye';
+  return 'currency-card';
+}
+
 export function OverviewTab({
   data,
   onSetCurrency,
@@ -106,7 +112,6 @@ export function OverviewTab({
   const storageCount = Array.isArray(data.storageChestItems) ? data.storageChestItems.length : 0;
   const completedMissions = data.progress ? Object.keys(data.progress).length : 0;
 
-  // Ensure standard currencies always appear as editable cards alongside any custom ones in the save
   const existingCurrencies = getAllCurrencies(data);
   const seenKeys = new Set(existingCurrencies.map((c) => (c.type ?? '').toLowerCase()));
   const displayCurrencies = [
@@ -129,194 +134,247 @@ export function OverviewTab({
     setNewCurrencyType('');
   };
 
-  return (
-    <div className="overview-grid">
-      {/* Primary Hero Stats Row */}
-      <section className="stats-row" aria-label="角色核心数据">
-        <div className="stat-card">
-          <div className="stat-head">
-            <span>角色等级 / 经验</span>
-            <StarXpIcon size={16} style={{ color: 'var(--gold-bright)' }} />
+  const renderPedestalSlot = (slot: McdEquipmentSlot) => {
+    const entry = equippedMap[slot];
+    if (!entry) {
+      return (
+        <div key={slot} className="pedestal-slot is-empty">
+          <div className="pedestal-slot-media">
+            <ShieldIcon size={24} style={{ color: 'var(--text-muted)', opacity: 0.5 }} />
           </div>
-          <div className="stat-value">Lv. {formatNumber(prog.level)}</div>
-          <div className="stat-sub tabular">
-            XP：{formatNumber(xp)}（下一级 {Math.round(prog.ratio * 100)}%）
-          </div>
-          <div className="stat-control-row">
-            <input
-              type="number"
-              className="input input-compact"
-              min={1}
-              max={2980}
-              value={prog.level}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10);
-                if (Number.isFinite(v) && v >= 1) onSetLevel(v);
-              }}
-              aria-label="修改角色等级"
-              id="input-hero-level"
-            />
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() => onSetLevel(prog.level + 10)}
-            >
-              +10 级
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() => onSetXp(xp + 100000)}
-            >
-              +10万 XP
-            </button>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-head">
-            <span>当前综合战力</span>
-            <PowerIcon size={16} style={{ color: 'var(--emerald-bright)' }} />
-          </div>
-          <div className="stat-value" style={{ color: 'var(--emerald-bright)' }}>
-            {heroPower}
-          </div>
-          <div className="stat-sub tabular">
-            由 6 个已装备槽位自动计算
-            {typeof data.totalGearPower === 'number'
-              ? ` · 存档字段 ${
-                  Number.isInteger(data.totalGearPower)
-                    ? data.totalGearPower
-                    : data.totalGearPower.toFixed(1)
-                }`
-              : ''}
-          </div>
-          <div className="stat-control-row">
-            <input
-              type="text"
-              className="input"
-              style={{ padding: '4px 8px', fontSize: 12 }}
-              value={data.name ?? ''}
-              placeholder="角色昵称 (name)"
-              onChange={(e) => onSetPlayerName(e.target.value)}
-              aria-label="角色名称"
-              id="input-hero-name"
-            />
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-head">
-            <span>附魔点数</span>
-            <EnchantIcon size={16} style={{ color: 'var(--gold-bright)' }} />
-          </div>
-          <div
-            className="stat-value"
-            style={{ color: enchantSummary.available < 0 ? 'var(--danger-bright)' : 'var(--gold-bright)' }}
-          >
-            {formatNumber(enchantSummary.available)}
-          </div>
-          <div className="stat-sub tabular">
-            总计 {formatNumber(enchantSummary.total)} · 已投入 {formatNumber(enchantSummary.spent)}
-            {enchantSummary.spentStorage > 0
-              ? `（背包 ${formatNumber(enchantSummary.spentInventory)} + 仓库 ${formatNumber(enchantSummary.spentStorage)}）`
-              : ''}
-          </div>
-          <div className="stat-control-row">
-            <span className="badge badge-gold">
-              升级即可获得附魔点（1 级 = 1 点）
+          <div className="pedestal-slot-info">
+            <span className="pedestal-slot-type">{SLOT_LABELS[slot] ?? slot}</span>
+            <span className="pedestal-slot-name" style={{ color: 'var(--text-muted)' }}>
+              空槽位
             </span>
           </div>
         </div>
+      );
+    }
 
-        <div className="stat-card">
-          <div className="stat-head">
-            <span>背包与进度概览</span>
-            <BackpackIcon size={16} style={{ color: 'var(--rare-bright)' }} />
+    const meta = lookupItem(entry.item.type);
+    const label = resolveItemLabel(entry.item.type);
+    const rarity = normalizeRarity(entry.item.rarity ?? meta?.rarity);
+    const pl = powerFromFloat(entry.item.power);
+    const isGilded = Boolean(entry.item.gilded || entry.item.netheriteEnchant);
+    const activeEnchants = Array.isArray(entry.item.enchantments)
+      ? entry.item.enchantments.filter((e) => e && e.level > 0).length
+      : 0;
+    const totalChunks = Array.isArray(entry.item.enchantments)
+      ? Math.min(3, Math.ceil(entry.item.enchantments.length / 3))
+      : 0;
+
+    return (
+      <button
+        key={slot}
+        type="button"
+        className={`pedestal-slot rarity-${rarity}`}
+        onClick={() => onInspectEquippedSlot(slot, entry.index)}
+        title={`点击编辑 ${label.nameZh}`}
+      >
+        <div className="pedestal-slot-media">
+          <ItemSprite id={entry.item.type} category={meta?.category} size={56} eager />
+        </div>
+        <div className="pedestal-slot-info">
+          <div className="pedestal-slot-top">
+            <span className="pedestal-slot-type">{SLOT_LABELS[slot] ?? slot}</span>
+            <span className="pedestal-slot-power">{pl}</span>
           </div>
-          <div className="stat-value">{items.length}</div>
-          <div className="stat-sub tabular">
-            镀金装备 {gildedCount} 件 · 已通关关卡 {completedMissions} 个
+          <div className="pedestal-slot-name" title={`${label.nameZh} (${entry.item.type})`}>
+            {label.nameZh}
           </div>
-          <div className="stat-control-row" style={{ flexWrap: 'wrap' }}>
-            <span className="badge badge-emerald">
-              <GildedIcon size={11} /> 镀金 {gildedCount}
+          <div className="pedestal-slot-meta">
+            <span className={rarityBadgeClass(rarity)} style={{ fontSize: 10, padding: '0 5px' }}>
+              {rarity === 'Unique' ? '独特' : rarity === 'Rare' ? '稀有' : '普通'}
             </span>
-            {storageCount > 0 && (
-              <span className="badge badge-rare">仓库 {storageCount} 件</span>
+            {isGilded && (
+              <span className="badge badge-gold" style={{ fontSize: 9.5, padding: '0 4px' }}>
+                <GildedIcon size={10} /> 镀金
+              </span>
+            )}
+            {totalChunks > 0 && (
+              <span className="enchant-pips" title={`已激活 ${activeEnchants} / ${totalChunks} 个附魔槽`}>
+                {Array.from({ length: totalChunks }).map((_, i) => (
+                  <span key={i} className={`enchant-pip${i < activeEnchants ? ' filled' : ''}`} />
+                ))}
+              </span>
             )}
           </div>
         </div>
+      </button>
+    );
+  };
+
+  return (
+    <div className="overview-grid">
+      {/* Equipment Paper-Doll Pedestal Centerpiece */}
+      <section className="altar-panel" aria-label="角色祭坛与出战装备">
+        <div className="altar-top-grid">
+          {/* Left Flank: Melee + Armor */}
+          <div className="altar-flank">
+            {renderPedestalSlot('MeleeGear')}
+            {renderPedestalSlot('ArmorGear')}
+          </div>
+
+          {/* Center Altar Pedestal */}
+          <div className="hero-pedestal-card">
+            <div className="hero-pedestal-stage">
+              <img
+                src="./assets/character_pedestal.webp"
+                alt=""
+                aria-hidden="true"
+                className="hero-pedestal-img"
+                decoding="async"
+              />
+              <div className="hero-power-crest">
+                <PowerIcon size={16} style={{ color: 'var(--emerald-bright)' }} />
+                <span className="hero-power-label">战力</span>
+                <span className="hero-power-num">{heroPower}</span>
+              </div>
+            </div>
+
+            <div className="hero-pedestal-footer">
+              <div className="hero-identity-row">
+                <span className="hero-level-badge">
+                  <StarXpIcon size={13} />
+                  <span>Lv.{formatNumber(prog.level)}</span>
+                </span>
+                <input
+                  type="text"
+                  className="input"
+                  style={{ padding: '5px 9px', fontSize: 13, fontWeight: 700 }}
+                  value={data.name ?? ''}
+                  placeholder="角色昵称 (name)"
+                  onChange={(e) => onSetPlayerName(e.target.value)}
+                  aria-label="角色名称"
+                  id="input-hero-name"
+                />
+              </div>
+
+              <div className="xp-bar-wrap">
+                <div className="xp-bar-track">
+                  <div
+                    className="xp-bar-fill"
+                    style={{ width: `${Math.round(prog.ratio * 100)}%` }}
+                  />
+                </div>
+                <div className="xp-bar-meta tabular">
+                  <span>经验 XP：{formatNumber(xp)}</span>
+                  <span>
+                    升级进度 {Math.round(prog.ratio * 100)}%
+                    {typeof data.totalGearPower === 'number'
+                      ? ` · 存档战力 ${
+                          Number.isInteger(data.totalGearPower)
+                            ? data.totalGearPower
+                            : data.totalGearPower.toFixed(1)
+                        }`
+                      : ''}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Flank: Ranged + Enchantment Points Crystal */}
+          <div className="altar-flank">
+            {renderPedestalSlot('RangedGear')}
+            <div className="enchant-crystal-card">
+              <div className="crystal-head">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <EnchantIcon size={16} />
+                  <span>可用附魔点数</span>
+                </span>
+                <span className="badge badge-gold">1 级 = 1 点</span>
+              </div>
+              <div
+                className="crystal-value"
+                style={{
+                  color: enchantSummary.available < 0 ? 'var(--danger-bright)' : 'var(--gold-bright)',
+                }}
+              >
+                {formatNumber(enchantSummary.available)}
+              </div>
+              <div className="crystal-meta tabular">
+                总计 {formatNumber(enchantSummary.total)} · 已投入 {formatNumber(enchantSummary.spent)}
+                {enchantSummary.spentStorage > 0
+                  ? `（背包 ${formatNumber(enchantSummary.spentInventory)} + 仓库 ${formatNumber(enchantSummary.spentStorage)}）`
+                  : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Artifacts Bottom Row */}
+        <div className="altar-artifacts-row">
+          {renderPedestalSlot('HotbarSlot1')}
+          {renderPedestalSlot('HotbarSlot2')}
+          {renderPedestalSlot('HotbarSlot3')}
+        </div>
+
+        {/* Compact Stat Controls */}
+        <div className="altar-hero-controls">
+          <div className="stat-card">
+            <div className="stat-head">
+              <span>调整角色等级 / 经验</span>
+              <StarXpIcon size={15} style={{ color: 'var(--gold-bright)' }} />
+            </div>
+            <div className="stat-control-row">
+              <input
+                type="number"
+                className="input input-compact tabular"
+                min={1}
+                max={2980}
+                value={prog.level}
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  if (Number.isFinite(v) && v >= 1) onSetLevel(v);
+                }}
+                aria-label="修改角色等级"
+                id="input-hero-level"
+              />
+              <button type="button" className="btn btn-xs" onClick={() => onSetLevel(prog.level + 10)}>
+                +10 级
+              </button>
+              <button type="button" className="btn btn-xs" onClick={() => onSetXp(xp + 100000)}>
+                +10万 XP
+              </button>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-head">
+              <span>背包物品统计</span>
+              <BackpackIcon size={15} style={{ color: 'var(--rare-bright)' }} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              <span className="stat-value-sm">{items.length} 件</span>
+              <span className="badge badge-gold">
+                <GildedIcon size={11} /> 镀金 {gildedCount}
+              </span>
+              {storageCount > 0 && <span className="badge badge-rare">仓库 {storageCount} 件</span>}
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-head">
+              <span>战役通关进度</span>
+              <ShieldIcon size={15} style={{ color: 'var(--emerald-bright)' }} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              <span className="stat-value-sm">{completedMissions} 关</span>
+              <span className="badge badge-unique">{getDiffLabel(unlockedDiff)}</span>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Equipped Loadout Mini Cards */}
-      <section className="panel" aria-label="当前出战装备">
-        <div className="panel-header">
-          <div className="panel-title">
-            <ShieldIcon size={16} style={{ color: 'var(--emerald-bright)' }} />
-            <span>当前出战装备（点击直达详情编辑）</span>
-          </div>
-          <span className="badge">6 槽位</span>
-        </div>
-        <div className="panel-body">
-          <div className="mini-loadout-grid">
-            {EQUIPMENT_SLOTS.map((slot) => {
-              const entry = equippedMap[slot];
-              if (!entry) {
-                return (
-                  <div key={slot} className="mini-slot is-empty">
-                    <div className="mini-slot-label">
-                      <span>{SLOT_LABELS[slot] ?? slot}</span>
-                    </div>
-                    <div className="mini-slot-name" style={{ color: 'var(--text-muted)' }}>
-                      空槽位
-                    </div>
-                    <div className="mini-slot-meta">未装备</div>
-                  </div>
-                );
-              }
-              const meta = lookupItem(entry.item.type);
-              const label = resolveItemLabel(entry.item.type);
-              const rarity = normalizeRarity(entry.item.rarity ?? meta?.rarity);
-              const pl = powerFromFloat(entry.item.power);
-              const isGilded = Boolean(entry.item.gilded || entry.item.netheriteEnchant);
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  className={`mini-slot rarity-${rarity}`}
-                  onClick={() => onInspectEquippedSlot(slot, entry.index)}
-                >
-                  <div className="mini-slot-label">
-                    <span>{SLOT_LABELS[slot] ?? slot}</span>
-                    <span className="mono tabular" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
-                      {pl}
-                    </span>
-                  </div>
-                  <div className="mini-slot-name" title={`${label.nameZh} (${entry.item.type})`}>
-                    {label.nameZh}
-                  </div>
-                  <div className="mini-slot-meta">
-                    <CategoryIcon category={meta?.category} size={13} />
-                    <span className={rarityBadgeClass(rarity)} style={{ padding: '0 5px', fontSize: 10 }}>
-                      {rarity === 'Unique' ? '独特' : rarity === 'Rare' ? '稀有' : '普通'}
-                    </span>
-                    {isGilded && <GildedIcon size={12} style={{ color: 'var(--gold-bright)' }} />}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Currencies + Quick Boosts & Difficulty */}
+      {/* Currency Vault Plates + Quick Boosts & Difficulty */}
       <div className="overview-two-col">
         <section className="panel" aria-label="货币管理">
           <div className="panel-header">
             <div className="panel-title">
-              <CurrencyIcon type="Emerald" size={16} />
-              <span>货币资产</span>
+              <CurrencySprite type="Emerald" size={20} />
+              <span>货币金库</span>
             </div>
             <span className="badge">{displayCurrencies.length} 项</span>
           </div>
@@ -326,17 +384,20 @@ export function OverviewTab({
                 const info = resolveCurrencyLabel(c.type);
                 const count = typeof c.count === 'number' ? c.count : 0;
                 return (
-                  <div key={c.type} className="currency-card">
+                  <div key={c.type} className={getCurrencyPlateClass(c.type)}>
                     <div className="currency-card-head">
-                      <div className="currency-name">
-                        <CurrencyIcon type={c.type} size={18} />
-                        <span>{info.nameZh}</span>
+                      <div className="currency-well">
+                        <CurrencySprite type={c.type} size={30} />
                       </div>
-                      <span className="currency-type-tag">{c.type}</span>
+                      <div className="currency-title-col">
+                        <span className="currency-name">{info.nameZh}</span>
+                        <span className="currency-type-tag">{c.type}</span>
+                      </div>
                     </div>
                     <input
                       type="number"
                       className="input tabular"
+                      style={{ fontSize: 15, fontWeight: 700 }}
                       min={0}
                       max={999999999}
                       value={count}
@@ -366,7 +427,7 @@ export function OverviewTab({
               <input
                 type="text"
                 className="input"
-                style={{ maxWidth: 220 }}
+                style={{ maxWidth: 230 }}
                 placeholder="添加自定义货币 ID..."
                 value={newCurrencyType}
                 onChange={(e) => setNewCurrencyType(e.target.value)}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { searchEnchantments, type EnchantmentSlot, type EnchantmentTier } from '../data';
 import { CloseIcon, SearchIcon, PlusIcon } from '../icons/Icons';
+import { EnchantSprite } from './Sprites';
 
 interface EnchantmentPickerModalProps {
   open: boolean;
@@ -124,6 +125,7 @@ export function EnchantmentPickerModal({
           <div className="picker-list">
             {results.map((ench) => {
               const isCurrent = currentId?.toLowerCase() === ench.id.toLowerCase();
+              const isPowerful = ench.tier === 'Powerful';
               return (
                 <button
                   key={ench.id}
@@ -134,21 +136,26 @@ export function EnchantmentPickerModal({
                     onClose();
                   }}
                 >
-                  <div className="picker-item-name">
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {ench.nameZh}
-                    </span>
-                    <span
-                      className={ench.tier === 'Powerful' ? 'badge badge-gold' : 'badge badge-common'}
-                      style={{ fontSize: 10, padding: '0 5px' }}
-                    >
-                      {ench.tier === 'Powerful' ? '强力' : '普通'}
-                    </span>
+                  <div className={`enchant-diamond-socket${isPowerful ? ' tier-powerful' : ''}`}>
+                    <EnchantSprite id={ench.id} size={28} />
                   </div>
-                  <div className="picker-item-sub">
-                    {ench.nameEn} · <span className="mono">{ench.id}</span>
+                  <div className="picker-item-body">
+                    <div className="picker-item-name">
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {ench.nameZh}
+                      </span>
+                      <span
+                        className={isPowerful ? 'badge badge-gold' : 'badge badge-common'}
+                        style={{ fontSize: 10, padding: '0 5px' }}
+                      >
+                        {isPowerful ? '强力' : '普通'}
+                      </span>
+                    </div>
+                    <div className="picker-item-sub" title={`${ench.nameEn} · ${ench.id}`}>
+                      {ench.nameEn} · <span className="mono">{ench.id}</span>
+                    </div>
+                    <div className="picker-item-desc">{ench.descZh}</div>
                   </div>
-                  <div className="picker-item-desc">{ench.descZh}</div>
                 </button>
               );
             })}

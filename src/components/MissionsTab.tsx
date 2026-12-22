@@ -19,6 +19,17 @@ function usesNumericDifficulty(data: McdSaveData): boolean {
   return String(sample).startsWith('Difficulty_');
 }
 
+function getBiomeBadgeClass(dlc: string): string {
+  const d = dlc.toLowerCase();
+  if (d.includes('jungle')) return 'badge badge-biome-jungle';
+  if (d.includes('winter')) return 'badge badge-biome-winter';
+  if (d.includes('peaks')) return 'badge badge-biome-peaks';
+  if (d.includes('nether') || d.includes('ancient')) return 'badge badge-biome-nether';
+  if (d.includes('depths') || d.includes('ocean')) return 'badge badge-biome-ocean';
+  if (d.includes('void') || d.includes('end')) return 'badge badge-biome-end';
+  return 'badge badge-biome-base';
+}
+
 export function MissionsTab({
   data,
   onSetMission,
@@ -50,7 +61,6 @@ export function MissionsTab({
     return Array.from(set);
   }, []);
 
-  // Map each catalog mission (and alias) to any existing original key inside data.progress
   const progressKeyMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const rawKey of Object.keys(progress)) {
@@ -63,7 +73,6 @@ export function MissionsTab({
     return map;
   }, [progress]);
 
-  // Merge catalog missions + any unknown mission keys already inside the save
   const combinedMissions = useMemo(() => {
     const knownCanonical = new Set<string>();
     const list: {
@@ -126,6 +135,8 @@ export function MissionsTab({
     const cd = String(progress[m.saveKey]?.completedDifficulty ?? '');
     return cd === 'APOCALYPSE' || cd === 'Difficulty_3';
   }).length;
+  const completionPct =
+    combinedMissions.length > 0 ? Math.round((completedCount / combinedMissions.length) * 100) : 0;
 
   return (
     <div className="missions-view">
@@ -137,7 +148,7 @@ export function MissionsTab({
               <span>关卡进度</span>
             </div>
             <span className="badge badge-emerald tabular">
-              已通关 {completedCount} / {combinedMissions.length}
+              已通关 {completedCount} / {combinedMissions.length}（{completionPct}%）
             </span>
             <span className="badge badge-unique tabular">
               末日通关 {apocCount}
@@ -157,6 +168,10 @@ export function MissionsTab({
               <SparklesIcon size={14} /> 一键解锁当前筛选为末日通关
             </button>
           </div>
+        </div>
+
+        <div className="missions-progress-bar" aria-hidden="true">
+          <div className="missions-progress-fill" style={{ width: `${completionPct}%` }} />
         </div>
 
         <div className="toolbar-row">
@@ -198,9 +213,13 @@ export function MissionsTab({
         {filtered.map((m) => {
           const entry = progress[m.saveKey];
           const completedDiff = entry?.completedDifficulty;
+          const isApoc = completedDiff === 'APOCALYPSE' || completedDiff === 'Difficulty_3';
           const dlcZh = m.isCustom ? '自定义' : DLC_LABELS_ZH[m.dlc] ?? m.dlc;
           return (
-            <div key={m.saveKey} className={`mission-card${entry ? ' completed' : ''}`}>
+            <div
+              key={m.saveKey}
+              className={`mission-card${entry ? (isApoc ? ' completed completed-apoc' : ' completed') : ''}`}
+            >
               <div className="mission-head">
                 <div style={{ minWidth: 0 }}>
                   <div className="mission-name">{m.nameZh}</div>
@@ -209,7 +228,7 @@ export function MissionsTab({
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  <span className="badge" style={{ fontSize: 10 }}>
+                  <span className={getBiomeBadgeClass(m.dlc)} style={{ fontSize: 10 }}>
                     {dlcZh}
                   </span>
                   {m.isSecret && (
@@ -227,7 +246,7 @@ export function MissionsTab({
                     <button
                       key={dv.id}
                       type="button"
-                      className={`chip-btn${active ? ' active' : ''}`}
+                      className={`chip-btn${active ? (dv.id === diffValues[2].id ? ' active-gold' : ' active') : ''}`}
                       onClick={() =>
                         onSetMission(m.saveKey, {
                           completedDifficulty: dv.id,

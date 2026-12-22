@@ -1,22 +1,344 @@
-/* Component Styles: Overview, Inventory, Inspector, Missions, Cosmetics, Raw JSON, Modals */
+/* Component Styles: Pedestal Overview, Collector Inventory, Showcase Inspector, Diamond Enchant Sockets, Armory Pickers */
 
-/* ==================== OVERVIEW TAB ==================== */
+/* ==================== OVERVIEW: EQUIPMENT PAPER-DOLL PEDESTAL ==================== */
 .overview-grid {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.stats-row {
+.altar-panel {
+  position: relative;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 42%, rgba(46, 194, 126, 0.065), transparent 72%),
+    radial-gradient(ellipse 40% 50% at 50% 10%, rgba(229, 165, 10, 0.055), transparent 70%),
+    linear-gradient(180deg, #1b1f27 0%, #14171c 100%);
+  border: 1px solid var(--border-stone);
+  border-top-color: rgba(255, 244, 214, 0.12);
+  box-shadow: var(--shadow-panel);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.altar-top-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.altar-flank {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Centerpiece Pedestal Card */
+.hero-pedestal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 14px 14px;
+  border-radius: var(--radius-md);
+  background: #13161b;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-socket);
+  overflow: hidden;
+  min-height: 290px;
+}
+
+.hero-pedestal-stage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 175px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-pedestal-img {
+  width: min(100%, 300px);
+  height: auto;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  /* Soft radial mask blends dark #15181d edges seamlessly into obsidian card */
+  -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 52%, #000 58%, transparent 98%);
+  mask-image: radial-gradient(ellipse 76% 74% at 50% 52%, #000 58%, transparent 98%);
+}
+
+.hero-power-crest {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(180deg, rgba(24, 30, 36, 0.94) 0%, rgba(14, 17, 22, 0.94) 100%);
+  border: 1px solid var(--emerald-border);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 245, 218, 0.12);
+}
+
+.hero-power-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.hero-power-num {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--emerald-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-pedestal-footer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 2;
+}
+
+.hero-identity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.xp-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xp-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  box-shadow: var(--shadow-inset);
+}
+
+.xp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--emerald-deep), var(--emerald-bright));
+  border-radius: 2px;
+  transition: width 240ms ease;
+}
+
+.xp-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Pedestal Equipment Slot Tiles */
+.pedestal-slot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-socket);
+  border: 1px solid var(--border-stone);
+  box-shadow: var(--shadow-socket);
+  text-align: left;
+  overflow: hidden;
+  transition: transform var(--transition-med), border-color var(--transition-fast),
+    background var(--transition-fast);
+  min-width: 0;
+}
+
+.pedestal-slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 245, 218, 0.08) 50%, transparent 70%);
+  transform: translateX(-140%) skewX(-22deg);
+}
+
+.pedestal-slot:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.pedestal-slot:hover::after {
+  animation: sheenSweep 680ms ease;
+}
+
+.pedestal-slot:hover .sprite-img {
+  transform: scale(1.07);
+}
+
+.pedestal-slot.is-empty {
+  border-style: dashed;
+  border-color: var(--border-subtle);
+  opacity: 0.72;
+}
+
+.pedestal-slot.rarity-Unique {
+  border-left: 3px solid var(--unique);
+  background-image: radial-gradient(circle at 46px 50%, var(--unique-aura), transparent 62%);
+}
+
+.pedestal-slot.rarity-Rare {
+  border-left: 3px solid var(--rare);
+  background-image: radial-gradient(circle at 46px 50%, var(--rare-aura), transparent 62%);
+}
+
+.pedestal-slot.rarity-Common {
+  border-left: 3px solid var(--common);
+  background-image: radial-gradient(circle at 46px 50%, var(--common-aura), transparent 62%);
+}
+
+.pedestal-slot-media {
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 16, 0.45);
+  border: 1px solid rgba(255, 245, 218, 0.06);
+  flex-shrink: 0;
+}
+
+.pedestal-slot-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pedestal-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pedestal-slot-type {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pedestal-slot-power {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.pedestal-slot-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedestal-slot-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Enchantment Points Crystal Card on right flank */
+.enchant-crystal-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 86% 24%, rgba(229, 165, 10, 0.14), transparent 62%),
+    var(--bg-socket);
+  border: 1px solid var(--gold-border);
+  box-shadow: var(--shadow-socket);
+}
+
+.crystal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.crystal-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.crystal-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Artifacts Bottom Row */
+.altar-artifacts-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.altar-hero-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
 .stat-card {
-  padding: 15px 16px;
+  padding: 13px 15px;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1a1e25 0%, #15181e 100%);
   border: 1px solid var(--border-subtle);
   border-top-color: var(--border-stone);
   box-shadow: var(--shadow-stone);
@@ -32,20 +354,20 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-muted);
 }
 
-.stat-value {
-  font-size: 26px;
+.stat-value-sm {
+  font-size: 20px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .stat-sub {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
@@ -53,51 +375,90 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 2px;
+  flex-wrap: wrap;
 }
 
 .overview-two-col {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 16px;
 }
 
+/* Metallic Currency Vault Plates */
 .currency-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
 }
 
 .currency-card {
   padding: 13px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, #222730 0%, #181c23 100%);
+  border: 1px solid var(--border-stone);
   box-shadow: var(--shadow-stone);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
+}
+
+.currency-card-emerald {
+  border-top: 2px solid var(--emerald);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(46, 194, 126, 0.14), transparent 55%),
+    linear-gradient(180deg, #20262c 0%, #161b20 100%);
+}
+
+.currency-card-gold {
+  border-top: 2px solid var(--gold);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(229, 165, 10, 0.14), transparent 55%),
+    linear-gradient(180deg, #252524 0%, #19191c 100%);
+}
+
+.currency-card-eye {
+  border-top: 2px solid var(--rare);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(56, 178, 172, 0.14), transparent 55%),
+    linear-gradient(180deg, #1f262a 0%, #151a1e 100%);
 }
 
 .currency-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+}
+
+.currency-well {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-socket);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-socket);
+  flex-shrink: 0;
+}
+
+.currency-title-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .currency-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   color: var(--text-primary);
 }
 
 .currency-type-tag {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--text-muted);
 }
 
@@ -111,7 +472,7 @@
 .boost-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .boost-row {
@@ -124,6 +485,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 218, 0.04);
 }
 
 .boost-row-label {
@@ -157,7 +519,7 @@
   text-align: right;
 }
 
-/* Overview Loadout Mini-Cards */
+/* ==================== EQUIPPED LOADOUT STRIP (INVENTORY) ==================== */
 .mini-loadout-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -165,44 +527,59 @@
 }
 
 .mini-slot {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
-  padding: 11px 12px;
+  padding: 9px 10px 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
+  background: var(--bg-socket);
   border: 1px solid var(--border-stone);
-  box-shadow: var(--shadow-stone);
-  text-align: left;
-  transition: border-color var(--transition-fast), background var(--transition-fast),
-    transform 80ms ease;
+  box-shadow: var(--shadow-socket);
+  text-align: center;
+  transition: transform var(--transition-med), border-color var(--transition-fast),
+    background var(--transition-fast);
   min-width: 0;
 }
 
 .mini-slot:hover {
-  background: var(--bg-elevated-hover);
+  transform: translateY(-2px);
   border-color: var(--border-strong);
-  transform: translateY(-1px);
+}
+
+.mini-slot:hover .sprite-img {
+  transform: scale(1.07);
+}
+
+.mini-slot.is-selected {
+  border-color: var(--emerald);
+  box-shadow: var(--shadow-socket), 0 0 0 1px rgba(46, 194, 126, 0.35);
 }
 
 .mini-slot.is-empty {
   border-style: dashed;
   border-color: var(--border-subtle);
   background: var(--bg-inset);
-  opacity: 0.72;
+  opacity: 0.68;
+  justify-content: center;
+  min-height: 112px;
 }
 
 .mini-slot.rarity-Unique {
-  border-top: 2px solid var(--unique);
+  border-top: 2.5px solid var(--unique);
+  background-image: radial-gradient(circle at 50% 42%, var(--unique-aura), transparent 72%);
 }
 
 .mini-slot.rarity-Rare {
-  border-top: 2px solid var(--rare);
+  border-top: 2.5px solid var(--rare);
+  background-image: radial-gradient(circle at 50% 42%, var(--rare-aura), transparent 72%);
 }
 
 .mini-slot.rarity-Common {
-  border-top: 2px solid var(--common);
+  border-top: 2.5px solid var(--common);
+  background-image: radial-gradient(circle at 50% 42%, var(--common-aura), transparent 72%);
 }
 
 .mini-slot-label {
@@ -210,13 +587,21 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   color: var(--text-muted);
 }
 
+.mini-slot-sprite {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .mini-slot-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
   width: 100%;
@@ -228,8 +613,9 @@
 .mini-slot-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  justify-content: center;
+  gap: 5px;
+  font-size: 10.5px;
   color: var(--text-secondary);
 }
 
@@ -241,10 +627,11 @@
 }
 
 .loadout-band {
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1a1e25 0%, #15181e 100%);
   border: 1px solid var(--border-subtle);
+  border-top-color: var(--border-stone);
   box-shadow: var(--shadow-stone);
   display: flex;
   flex-direction: column;
@@ -264,8 +651,9 @@
 .toolbar-panel {
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #191d24 0%, #15181e 100%);
   border: 1px solid var(--border-subtle);
+  border-top-color: var(--border-stone);
   box-shadow: var(--shadow-stone);
   display: flex;
   flex-direction: column;
@@ -326,13 +714,13 @@
 }
 
 .chip-btn.active {
-  color: #6ce5aa;
+  color: #72e7af;
   background: var(--emerald-soft);
   border-color: var(--emerald-border);
 }
 
 .chip-btn.active-gold {
-  color: #f6c445;
+  color: #f8ca52;
   background: var(--gold-soft);
   border-color: var(--gold-border);
 }
@@ -347,119 +735,159 @@
 /* Master-Detail Split */
 .inventory-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 410px;
+  grid-template-columns: minmax(0, 1fr) 420px;
   gap: 16px;
   align-items: start;
 }
 
 .inventory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 11px;
 }
 
+/* Collector-Grade Item Tile */
 .item-card {
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 10px 11px 11px;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1b1f27 0%, #14171d 100%);
   border: 1px solid var(--border-subtle);
   border-top-width: 3px;
   box-shadow: var(--shadow-stone);
   text-align: left;
-  transition: background var(--transition-fast), border-color var(--transition-fast),
-    transform 80ms ease;
+  transition: transform var(--transition-med), border-color var(--transition-fast),
+    background var(--transition-fast), box-shadow var(--transition-fast);
   min-width: 0;
 }
 
+.item-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 245, 218, 0.1) 50%, transparent 70%);
+  transform: translateX(-140%) skewX(-22deg);
+}
+
 .item-card:hover {
-  background: var(--bg-elevated);
+  transform: translateY(-2px);
   border-color: var(--border-strong);
-  transform: translateY(-1px);
 }
 
-.item-card.rarity-Common {
-  border-top-color: var(--common);
+.item-card:hover::after {
+  animation: sheenSweep 680ms ease;
 }
 
-.item-card.rarity-Rare {
-  border-top-color: var(--rare);
+.item-card:hover .sprite-img {
+  transform: scale(1.07);
 }
 
-.item-card.rarity-Unique {
-  border-top-color: var(--unique);
+.item-card.rarity-Common { border-top-color: var(--common); }
+.item-card.rarity-Rare { border-top-color: var(--rare); }
+.item-card.rarity-Unique { border-top-color: var(--unique); }
+
+.item-card.is-gilded {
+  box-shadow:
+    var(--shadow-stone),
+    inset 0 0 0 1px rgba(229, 165, 10, 0.24);
 }
 
 .item-card.selected {
-  background: #232a27;
+  background: linear-gradient(180deg, #1e2824 0%, #151c19 100%);
   border-color: var(--emerald);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.08), 0 0 0 1px rgba(46, 194, 126, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 218, 0.1),
+    0 0 0 1px rgba(46, 194, 126, 0.36),
+    0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
-.item-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.item-icon-frame {
-  width: 34px;
-  height: 34px;
+.item-card-stage {
+  position: relative;
+  width: 100%;
+  height: 92px;
   border-radius: var(--radius-xs);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-stone);
-  flex-shrink: 0;
+  background: var(--bg-socket);
+  border: 1px solid rgba(255, 245, 218, 0.05);
+  box-shadow: var(--shadow-socket);
 }
 
-.item-icon-frame.rarity-Unique {
-  color: var(--unique-bright);
-  border-color: var(--unique-border);
-  background: var(--unique-soft);
+.item-card-stage.rarity-Unique {
+  background-image: radial-gradient(circle at 50% 52%, var(--unique-aura), transparent 72%);
 }
 
-.item-icon-frame.rarity-Rare {
-  color: var(--rare-bright);
-  border-color: var(--rare-border);
-  background: var(--rare-soft);
+.item-card-stage.rarity-Rare {
+  background-image: radial-gradient(circle at 50% 52%, var(--rare-aura), transparent 72%);
 }
 
-.item-icon-frame.rarity-Common {
-  color: var(--common);
-  border-color: var(--common-border);
-  background: var(--common-soft);
+.item-card-stage.rarity-Common {
+  background-image: radial-gradient(circle at 50% 52%, var(--common-aura), transparent 72%);
 }
 
-.item-power-pill {
+.item-gilded-ribbon {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(235, 174, 24, 0.92), rgba(173, 120, 4, 0.92));
+  color: #1c1200;
+  font-size: 9.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.item-power-crest {
+  position: absolute;
+  top: 5px;
+  right: 5px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--text-primary);
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  background: var(--bg-inset);
-  border: 1px solid var(--border-subtle);
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: rgba(12, 14, 18, 0.88);
+  border: 1px solid var(--border-stone);
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.item-equipped-dot {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(20, 56, 40, 0.92);
+  border: 1px solid var(--emerald-border);
+  color: #7eeab5;
 }
 
 .item-card-name {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.3;
+  line-height: 1.28;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .item-card-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -477,7 +905,7 @@
 .enchant-pips {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -492,78 +920,126 @@
 .enchant-pip.filled {
   background: var(--gold);
   border-color: var(--gold-bright);
+  box-shadow: 0 0 4px rgba(229, 165, 10, 0.45);
 }
 
-/* Item Inspector Side Panel */
+/* ==================== SHOWCASE ITEM INSPECTOR ==================== */
 .inspector-sticky {
   position: sticky;
   top: 76px;
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - 94px);
   overflow-y: auto;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1b1f27 0%, #15181e 100%);
   border: 1px solid var(--border-stone);
   box-shadow: var(--shadow-panel);
 }
 
 .inspector-placeholder {
-  padding: 40px 20px;
+  padding: 48px 24px;
   text-align: center;
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
-.inspector-head {
+.inspector-showcase {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 18px 16px 15px;
   border-bottom: 1px solid var(--border-subtle);
-  background: linear-gradient(180deg, rgba(255, 248, 232, 0.04) 0%, transparent 100%);
+  text-align: center;
+  background: var(--bg-socket);
 }
 
-.inspector-head.rarity-Unique {
+.inspector-showcase.rarity-Unique {
   border-top: 3px solid var(--unique);
+  background-image: radial-gradient(ellipse 72% 72% at 50% 42%, var(--unique-aura), transparent 76%);
 }
 
-.inspector-head.rarity-Rare {
+.inspector-showcase.rarity-Rare {
   border-top: 3px solid var(--rare);
+  background-image: radial-gradient(ellipse 72% 72% at 50% 42%, var(--rare-aura), transparent 76%);
 }
 
-.inspector-head.rarity-Common {
+.inspector-showcase.rarity-Common {
   border-top: 3px solid var(--common);
+  background-image: radial-gradient(ellipse 72% 72% at 50% 42%, var(--common-aura), transparent 76%);
 }
 
-.inspector-title-wrap {
+.inspector-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.inspector-pedestal {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: var(--radius-md);
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 14, 18, 0.56);
+  border: 1px solid rgba(255, 245, 218, 0.1);
+  box-shadow: var(--shadow-socket);
+}
+
+.inspector-pedestal::before,
+.inspector-pedestal::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: rgba(255, 245, 218, 0.25);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.inspector-pedestal::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.inspector-pedestal::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
 }
 
 .inspector-name {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1.25;
 }
 
 .inspector-subtitle {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  margin-top: 2px;
   word-break: break-all;
 }
 
+.inspector-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .inspector-body {
-  padding: 14px 16px;
+  padding: 15px 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .inspector-section {
@@ -576,6 +1052,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
@@ -612,19 +1089,19 @@
 .seg-btn.active-Common {
   background: var(--common-soft);
   border-color: var(--common-border);
-  color: #dbe3eb;
+  color: #e0e6ee;
 }
 
 .seg-btn.active-Rare {
   background: var(--rare-soft);
   border-color: var(--rare-border);
-  color: #68d5cf;
+  color: #70dcd6;
 }
 
 .seg-btn.active-Unique {
   background: var(--unique-soft);
   border-color: var(--unique-border);
-  color: #f3a166;
+  color: #f6a96e;
 }
 
 .power-control-grid {
@@ -662,16 +1139,16 @@
 .toggle-pill.active-gold {
   background: var(--gold-soft);
   border-color: var(--gold-border);
-  color: #f6c445;
+  color: #f8ca52;
 }
 
 .toggle-pill.active-emerald {
   background: var(--emerald-soft);
   border-color: var(--emerald-border);
-  color: #6ce5aa;
+  color: #72e7af;
 }
 
-/* Enchantment Chunks */
+/* ==================== ENCHANTMENT DIAMOND SOCKETS ==================== */
 .enchant-chunks {
   display: flex;
   flex-direction: column;
@@ -683,6 +1160,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 218, 0.04);
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -700,26 +1178,69 @@
 .enchant-slot-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 9px;
   padding: 6px 8px;
   border-radius: var(--radius-xs);
-  background: var(--bg-inset);
+  background: var(--bg-socket);
   border: 1px solid var(--border-subtle);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
 .enchant-slot-row.invested {
   border-color: var(--gold-border);
-  background: rgba(229, 165, 10, 0.06);
+  background: linear-gradient(90deg, rgba(229, 165, 10, 0.1) 0%, rgba(17, 20, 25, 0.96) 100%);
+}
+
+/* Chamfered MCD-inspired Enchantment Icon Socket */
+.enchant-diamond-socket {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #171b22;
+  border: 1px solid var(--border-stone);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.enchant-diamond-socket.tier-powerful {
+  background: radial-gradient(circle, rgba(229, 165, 10, 0.28), #1e1a12);
+}
+
+.enchant-diamond-socket.is-invested {
+  background: radial-gradient(circle, rgba(229, 165, 10, 0.36), #251e10);
+}
+
+.enchant-tier-num {
+  position: absolute;
+  bottom: 0;
+  right: 2px;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 2px;
+  background: var(--gold);
+  color: #1c1200;
 }
 
 .enchant-pick-btn {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 9px;
   text-align: left;
+}
+
+.enchant-pick-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 1px;
 }
 
@@ -727,7 +1248,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--text-primary);
   width: 100%;
@@ -740,6 +1261,9 @@
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .level-btns {
@@ -771,7 +1295,7 @@
 }
 
 .lvl-btn.active {
-  background: var(--gold);
+  background: linear-gradient(180deg, #f3bd31, #c48804);
   border-color: var(--gold-bright);
   color: #1c1300;
 }
@@ -795,17 +1319,33 @@
   gap: 14px;
 }
 
+.missions-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.missions-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--emerald-deep), var(--emerald-bright));
+  transition: width 240ms ease;
+}
+
 .missions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
   gap: 12px;
 }
 
 .mission-card {
   padding: 13px 14px;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1a1e25 0%, #15181e 100%);
   border: 1px solid var(--border-subtle);
+  border-top-color: var(--border-stone);
   box-shadow: var(--shadow-stone);
   display: flex;
   flex-direction: column;
@@ -814,6 +1354,10 @@
 
 .mission-card.completed {
   border-left: 3px solid var(--emerald);
+}
+
+.mission-card.completed-apoc {
+  border-left: 3px solid var(--unique);
 }
 
 .mission-head {
@@ -825,7 +1369,7 @@
 
 .mission-name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-primary);
 }
 
@@ -850,14 +1394,14 @@
 
 .cosmetics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 10px;
 }
 
 .cosmetic-card {
   padding: 12px 13px;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1a1e25 0%, #15181e 100%);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-stone);
   display: flex;
@@ -868,11 +1412,12 @@
 
 .cosmetic-card.unlocked {
   border-color: var(--emerald-border);
-  background: rgba(46, 194, 126, 0.05);
+  background: linear-gradient(180deg, rgba(46, 194, 126, 0.08) 0%, #141b18 100%);
 }
 
 .cosmetic-info {
   min-width: 0;
+  flex: 1;
 }
 
 .cosmetic-name {
@@ -966,13 +1511,13 @@
   color: #9de5e1;
 }
 
-/* ==================== MODALS & DRAWERS ==================== */
+/* ==================== MODALS, VISUAL ARMORY PICKERS & DRAWERS ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(6, 8, 10, 0.72);
-  backdrop-filter: blur(4px);
+  background: rgba(5, 7, 10, 0.78);
+  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -981,12 +1526,12 @@
 
 .modal-card {
   width: 100%;
-  max-width: 680px;
-  max-height: min(86vh, 760px);
+  max-width: 820px;
+  max-height: min(88vh, 800px);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1b1f27 0%, #15181e 100%);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
@@ -1031,36 +1576,119 @@
   background: var(--bg-elevated);
 }
 
+/* Armory Image Grid for ItemPickerModal */
+.picker-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 9px;
+  max-height: 430px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.picker-tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-socket);
+  border: 1px solid var(--border-subtle);
+  border-top-width: 2.5px;
+  text-align: center;
+  transition: transform var(--transition-fast), border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.picker-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--emerald-border);
+  background: #1a2026;
+}
+
+.picker-tile:hover .sprite-img {
+  transform: scale(1.08);
+}
+
+.picker-tile.active {
+  border-color: var(--emerald);
+  background: #1b2822;
+}
+
+.picker-tile.rarity-Unique { border-top-color: var(--unique); background-image: radial-gradient(circle at 50% 34%, var(--unique-aura), transparent 68%); }
+.picker-tile.rarity-Rare { border-top-color: var(--rare); background-image: radial-gradient(circle at 50% 34%, var(--rare-aura), transparent 68%); }
+.picker-tile.rarity-Common { border-top-color: var(--common); background-image: radial-gradient(circle at 50% 34%, var(--common-aura), transparent 68%); }
+
+.picker-tile-sprite {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.picker-tile-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-tile-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Enchantment Visual Grid for EnchantmentPickerModal */
 .picker-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
   gap: 8px;
-  max-height: 410px;
+  max-height: 430px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
 .picker-item {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
-  padding: 9px 11px;
-  border-radius: var(--radius-xs);
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   text-align: left;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: border-color var(--transition-fast), background var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .picker-item:hover {
+  transform: translateY(-1px);
   background: var(--bg-elevated-hover);
-  border-color: var(--emerald-border);
+  border-color: var(--gold-border);
 }
 
 .picker-item.active {
   background: var(--emerald-soft);
   border-color: var(--emerald);
+}
+
+.picker-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .picker-item-name {
@@ -1075,14 +1703,17 @@
 }
 
 .picker-item-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
-  word-break: break-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .picker-item-desc {
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.42;
   color: var(--text-secondary);
 }
 
@@ -1090,7 +1721,7 @@
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(6, 8, 10, 0.72);
+  background: rgba(5, 7, 10, 0.76);
   display: flex;
   justify-content: flex-end;
 }
@@ -1099,29 +1730,39 @@
   width: min(460px, 100vw);
   height: 100%;
   overflow-y: auto;
-  background: var(--bg-surface);
+  background: linear-gradient(180deg, #1b1f27 0%, #14171c 100%);
   border-left: 1px solid var(--border-strong);
   box-shadow: var(--shadow-modal);
   animation: fadeSlideUp 180ms ease;
 }
 
 .empty-state {
-  padding: 40px 20px;
+  padding: 44px 20px;
   text-align: center;
   border-radius: var(--radius-md);
   border: 1px dashed var(--border-stone);
-  background: rgba(25, 28, 34, 0.45);
+  background: rgba(23, 26, 32, 0.5);
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1180px) {
   .mini-loadout-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .altar-top-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-pedestal-card {
+    grid-column: 1 / -1;
+    order: -1;
+    min-height: 250px;
   }
 }
 
@@ -1135,23 +1776,28 @@
   }
 }
 
-@media (max-width: 960px) {
-  .stats-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 920px) {
+  .overview-two-col {
+    grid-template-columns: 1fr;
   }
 
-  .overview-two-col {
+  .altar-artifacts-row,
+  .altar-hero-controls {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 600px) {
-  .mini-loadout-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 640px) {
+  .altar-panel {
+    padding: 13px;
   }
 
-  .stats-row {
+  .altar-top-grid {
     grid-template-columns: 1fr;
+  }
+
+  .mini-loadout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .inventory-grid {
@@ -1159,8 +1805,16 @@
     gap: 8px;
   }
 
+  .item-card-stage {
+    height: 78px;
+  }
+
   .missions-grid {
     grid-template-columns: 1fr;
+  }
+
+  .picker-item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .picker-list {

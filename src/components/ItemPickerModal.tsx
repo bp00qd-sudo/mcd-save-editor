@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DLC_LABELS_ZH, searchItems, type ItemCategory, type ItemRarity } from '../data';
 import { CloseIcon, SearchIcon, PlusIcon } from '../icons/Icons';
-import { CATEGORY_LABELS, CategoryIcon, RARITY_LABELS, rarityBadgeClass } from './uiHelpers';
+import { ItemSprite } from './Sprites';
+import { CATEGORY_LABELS, RARITY_LABELS, rarityBadgeClass } from './uiHelpers';
 
 interface ItemPickerModalProps {
   open: boolean;
@@ -118,7 +119,7 @@ export function ItemPickerModal({
             匹配结果：{results.length} 件装备
           </div>
 
-          <div className="picker-list">
+          <div className="picker-item-grid">
             {results.map((item) => {
               const isCurrent = currentId?.toLowerCase() === item.id.toLowerCase();
               const dlcLabel = item.dlc ? DLC_LABELS_ZH[item.dlc] ?? item.dlc : null;
@@ -126,33 +127,33 @@ export function ItemPickerModal({
                 <button
                   key={item.id}
                   type="button"
-                  className={`picker-item${isCurrent ? ' active' : ''}`}
+                  className={`picker-tile rarity-${item.rarity}${isCurrent ? ' active' : ''}`}
                   onClick={() => {
                     onSelect(item.id, item.rarity, item.category);
                     onClose();
                   }}
+                  title={`${item.nameZh} · ${item.nameEn} (${item.id})`}
                 >
-                  <div className="picker-item-name">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                      <CategoryIcon category={item.category} size={14} />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.nameZh}
-                      </span>
-                    </span>
-                    <span className={rarityBadgeClass(item.rarity)} style={{ fontSize: 10, padding: '0 5px' }}>
+                  <div className="picker-tile-sprite">
+                    <ItemSprite id={item.id} category={item.category} size={60} />
+                  </div>
+                  <div className="picker-tile-name">{item.nameZh}</div>
+                  <div className="picker-tile-sub mono">{item.id}</div>
+                  <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <span className={rarityBadgeClass(item.rarity)} style={{ fontSize: 9.5, padding: '0 4px' }}>
                       {RARITY_LABELS[item.rarity] ?? item.rarity}
                     </span>
+                    {dlcLabel && (
+                      <span className="badge" style={{ fontSize: 9.5, padding: '0 4px' }}>
+                        {dlcLabel}
+                      </span>
+                    )}
+                    {item.soul && (
+                      <span className="badge badge-rare" style={{ fontSize: 9.5, padding: '0 4px' }}>
+                        灵魂
+                      </span>
+                    )}
                   </div>
-                  <div className="picker-item-sub">
-                    {item.nameEn} · <span className="mono">{item.id}</span>
-                  </div>
-                  {(dlcLabel || item.event || item.soul) && (
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
-                      {dlcLabel && <span className="badge" style={{ fontSize: 10, padding: '0 4px' }}>{dlcLabel}</span>}
-                      {item.event && <span className="badge badge-gold" style={{ fontSize: 10, padding: '0 4px' }}>{item.event}</span>}
-                      {item.soul && <span className="badge badge-rare" style={{ fontSize: 10, padding: '0 4px' }}>灵魂</span>}
-                    </div>
-                  )}
                 </button>
               );
             })}
